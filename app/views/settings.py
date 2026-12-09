@@ -21,6 +21,10 @@ def index():
 def rules():
     rows = db.session.scalars(select(DetectRule).order_by(DetectRule.code)).all()
     if request.method == "POST":
+        from flask_login import current_user
+
+        from ..services.ops import log_change
+        snap = {r.code: (r.enabled, r.threshold, r.severity) for r in rows}
         for r in rows:
             r.enabled = request.form.get(f"enabled_{r.code}") == "on"
             if r.code in ("D01", "D02", "A01", "A02") and not r.enabled:
@@ -34,8 +38,13 @@ def rules():
                     return redirect(url_for("settings.rules"))
             if r.severity and request.form.get(f"severity_{r.code}") in ("높음", "중간", "낮음"):
                 r.severity = request.form.get(f"severity_{r.code}")
+        txt = lambda e, t, s: f"{'켜짐' if e else '꺼짐'} · 기준값 {'-' if t is None else f'{t:g}'} · 심각도 {s or '-'}"
+        for r in rows:
+            if snap[r.code] != (r.enabled, r.threshold, r.severity):
+                log_change("탐지 규칙", f"{r.code} {r.name}", "수정", txt(*snap[r.code]),
+                           txt(r.enabled, r.threshold, r.severity), user=current_user.name)
         db.session.commit()
-        flash("탐지 규칙을 저장했습니다. 다음 분석 실행부터 반영됩니다.", "success")
+        flash("탐지 규칙을 저장했습니다. 다음 분석 실행부터 반영됩니다. (변경 이력에 기록)", "success")
         return redirect(url_for("settings.rules"))
     return render_template("settings_rules.html", rows=rows, tab="rules")
 
@@ -45,9 +54,16 @@ def rules():
 def items():
     rows = db.session.scalars(select(PayItem).order_by(PayItem.sort_order)).all()
     if request.method == "POST":
+        from flask_login import current_user
+
+        from ..services.ops import log_change
         it = db.session.get(PayItem, request.form.get("code")) or abort(404)
+        before = f"{it.easy_desc or ''} / 계산: {it.formula_desc or ''}"
         it.easy_desc = request.form.get("easy_desc", "").strip()
         it.formula_desc = request.form.get("formula_desc", "").strip()
+        after = f"{it.easy_desc} / 계산: {it.formula_desc}"
+        if before != after:
+            log_change("급여 항목 설명", it.name, "수정", before, after, user=current_user.name)
         db.session.commit()
         flash(f"'{it.name}' 설명을 저장했습니다.", "success")
         return redirect(url_for("settings.items") + f"#{it.code}")

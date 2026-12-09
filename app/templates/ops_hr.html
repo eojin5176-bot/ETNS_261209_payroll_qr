@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}인사 변동{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>👥 인사 변동 관리 — {{ cur.name }}</h1>
+    <div class="muted">입사·퇴사·휴직·복직을 등록하면 <b>급여에 제대로 반영됐는지</b> 급여 데이터로 자동 확인합니다.</div></div>
+  {% if current_user.role == 'ADMIN' %}
+  <form method="post" action="{{ url_for('ops.hr_import') }}" class="no-print"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn secondary sm" title="인사 마스터의 입사일로 입사 변동을 자동 등록">📥 인사 자료에서 입사자 불러오기</button></form>
+  {% endif %}
+</div>
+
+<div class="stage-sum">
+  <a class="ss bad {{ 'sel' if state == '미반영' }}" href="{{ url_for('ops.hr', state='미반영') }}"><small>🔴 급여 미반영</small><b>{{ counts['미반영'] }}</b></a>
+  <a class="ss {{ 'sel' if state == '반영됨' }}" href="{{ url_for('ops.hr', state='반영됨') }}"><small>✅ 반영됨</small><b>{{ counts['반영됨'] }}</b></a>
+  <a class="ss {{ 'sel' if state == '대기' }}" href="{{ url_for('ops.hr', state='대기') }}"><small>⏳ 급여 데이터 대기</small><b>{{ counts['대기'] }}</b></a>
+  <a class="ss {{ 'sel' if state == '확인 완료' }}" href="{{ url_for('ops.hr', state='확인 완료') }}"><small>☑ 담당자 확인 완료</small><b>{{ counts['확인 완료'] }}</b></a>
+  <a class="ss {{ 'sel' if not state }}" href="{{ url_for('ops.hr') }}"><small>전체</small><b>{{ counts.values()|sum }}</b></a>
+</div>
+
+{% if current_user.role == 'ADMIN' %}
+<div class="card">
+  <h2>인사 변동 등록</h2>
+  <form method="post" action="{{ url_for('ops.hr_add') }}" class="filters" style="margin:0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="emp" placeholder="사번 또는 이름 (예: EMP0012)" required style="width:220px">
+    <select name="event_type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select>
+    <input type="date" name="event_date" required value="{{ today.strftime('%Y-%m-%d') }}">
+    <input type="text" name="note" placeholder="메모 (예: 육아휴직 1년, 무급)" style="width:240px">
+    <button class="btn">등록 + 반영 확인</button>
+  </form>
+  <p class="muted small" style="margin:8px 0 0">확인 기준 — <b>입사</b>: 입사한 달 급여가 있어야 함 · <b>퇴사</b>: 다음 달부터 급여가 없어야 함 ·
+    <b>휴직</b>: 급여가 없거나 기본급이 줄어야 함 · <b>복직</b>: 복직한 달(16일 이후면 다음 달)부터 급여가 다시 있어야 함</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="page-head" style="margin:0 0 6px"><h2 style="margin:0">등록된 인사 변동 {{ rows|length }}건</h2>
+    <form method="get" class="filters" style="margin:0">{% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+      <select name="type" onchange="this.form.submit()"><option value="">변동 종류 전체</option>{% for t in types %}<option {{ 'selected' if type == t }}>{{ t }}</option>{% endfor %}</select></form></div>
+  <table class="t">
+    <tr><th>날짜</th><th>직원</th><th>변동</th><th>급여 반영 확인</th><th>메모·등록</th><th></th></tr>
+    {% for r in rows %}{% set ev = r.ev %}
+    <tr class="{{ 'row-alert' if r.state == '미반영' }}">
+      <td style="white-space:nowrap">{{ ev.event_date }}</td>
+      <td><a href="{{ url_for('inquiry.search', q=ev.emp_no) }}"><b>{{ ev.name }}</b></a> <span class="muted small">{{ ev.emp_no }}</span></td>
+      <td><span class="ev ev-{{ ev.event_type }}">{{ ev.event_type }}</span></td>
+      <td><span class="hr-st st-{{ r.state|replace(' ', '') }}">{{ r.state }}</span> <span class="small">{{ r.msg }}</span></td>
+      <td class="small muted">{{ ev.note or '' }}{% if ev.note %}<br>{% endif %}{{ ev.source }} · {{ ev.created_by }}</td>
+      <td class="no-print" style="white-space:nowrap">{% if current_user.role == 'ADMIN' %}
+        {% if r.state in ('미반영', '확인 완료') %}<form method="post" action="{{ url_for('ops.hr_act', eid=ev.id, act='done') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm secondary" title="고객사와 확인해 예외로 처리한 경우">{{ '확인 취소' if ev.done else '확인 완료' }}</button></form>{% endif %}
+        <form method="post" action="{{ url_for('ops.hr_act', eid=ev.id, act='delete') }}" style="display:inline" onsubmit="return confirm('이 인사 변동을 삭제할까요?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm secondary">삭제</button></form>
+      {% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="muted">해당하는 인사 변동이 없습니다.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <div class="page-head" style="margin:0 0 6px"><h2 style="margin:0">🔎 인사 변동 등록 누락 의심{% if period %} — {{ period.label_kr }}{% endif %}</h2>
+    <form method="get" class="filters" style="margin:0"><select name="label" onchange="this.form.submit()">
+      {% for p in periods %}<option value="{{ p.label }}" {{ 'selected' if period and p.id == period.id }}>{{ p.label_kr }}</option>{% endfor %}</select></form></div>
+  <p class="muted small" style="margin-top:0">전월과 비교해 급여가 <b>새로 생기거나 사라졌는데</b> 입사·퇴사·휴직·복직이 등록되지 않은 직원입니다.</p>
+  <table class="t">
+    <tr><th>직원</th><th>의심</th><th>내용</th></tr>
+    {% for s in susp %}
+    <tr><td><b>{{ s.emp.name if s.emp else '-' }}</b> <span class="muted small">{{ s.emp.emp_no if s.emp else '' }}</span></td>
+      <td><span class="hr-st st-미반영">{{ s.kind }}</span></td><td class="small">{{ s.msg }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">누락 의심 직원이 없습니다. ✅</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

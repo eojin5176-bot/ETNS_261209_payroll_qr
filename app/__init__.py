@@ -112,8 +112,27 @@ def create_app(config_overrides=None):
             return {}
         from .services.clients import current_client
         from .services.summary import urgent_items
-        items = urgent_items(current_user.role, current_client(current_user))
+        cur = current_client(current_user)
+        items = urgent_items(current_user.role, cur)
         from flask import url_for
+        if current_user.role in ("ADMIN", "REVIEWER"):
+            from .services import ops as O
+            from .services.clients import my_clients
+            dl = O.deadline_alerts(my_clients(current_user))
+            for lvl in ("high", "warn"):
+                got = [d for d in dl if d[0] == lvl]
+                if got:
+                    items.insert(0, dict(level=lvl, count=len(got), area="schedule",
+                                         title="⏰ 지급일·제출 기한 " + ("임박·지남 — 확정 전" if lvl == "high" else "다가옴"),
+                                         desc=" / ".join(f"{n} {p.month}월: {m}" for _, n, p, m in got[:3])
+                                              + (f" 외 {len(got) - 3}건" if len(got) > 3 else ""),
+                                         link=url_for("ops.schedule")))
+            if cur:
+                un = O.unreflected_count(cur.code)
+                if un:
+                    items.append(dict(level="high", count=un, area="hr", title="👥 급여에 반영되지 않은 인사 변동",
+                                      desc="퇴사 후 급여 지급, 휴직인데 기본급 그대로 등 — 지급 전에 확인하세요",
+                                      link=url_for("ops.hr", state="미반영")))
         from .services.policies import alerts
         pol = alerts(current_user)
         new = [a for a in pol if not a["read"]]

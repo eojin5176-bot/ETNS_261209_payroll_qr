@@ -29,6 +29,6 @@ def log_access(emp_no, action, success=True, actor=None):
 
 
 def register_blueprints(app):
-    from . import analysis, api, auth, employee, inquiry, main, policy, qr, reports, settings, upload
-    for mod in (auth, main, upload, analysis, reports, qr, employee, inquiry, settings, api, policy):
+    from . import analysis, api, auth, employee, inquiry, main, ops, policy, qr, reports, settings, upload
+    for mod in (auth, main, upload, analysis, reports, qr, employee, inquiry, settings, api, policy, ops):
         app.register_blueprint(mod.bp)

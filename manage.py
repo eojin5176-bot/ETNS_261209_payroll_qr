@@ -106,6 +106,9 @@ def cmd_demo():
         from demo_clients import demo_client_reports
         for m in demo_client_reports():
             print(m)
+        from demo_ops import demo_ops
+        for m in demo_ops():
+            print(m)
     print(f"시연용 DB 준비 완료: {dst}\n실행: python run.py --demo")
 
 

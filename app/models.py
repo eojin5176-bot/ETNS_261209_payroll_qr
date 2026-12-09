@@ -383,3 +383,60 @@ class PolicyRead(db.Model):
     user_id = db.Column(db.Integer, index=True)
     policy_id = db.Column(db.Integer, index=True)
     read_at = db.Column(db.DateTime, default=now)
+
+
+class ClientSchedule(db.Model):
+    """고객사별 급여 일정 — 자료 제출 기한과 급여 지급일 (매달 같은 날)."""
+    __tablename__ = "client_schedules"
+    client_code = db.Column(db.String(10), primary_key=True)
+    submit_day = db.Column(db.Integer, default=10)  # 급여 월의 며칠까지 자료를 받는지 (31 = 말일)
+    pay_day = db.Column(db.Integer, default=25)  # 지급일 (31 = 말일)
+    pay_next_month = db.Column(db.Boolean, default=False)  # 다음 달에 지급 (예: 11월분을 12월 10일에)
+    contact = db.Column(db.String(100))  # 고객사 급여 담당자 (이름·연락 방법)
+    updated_by = db.Column(db.String(50))
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now)
+
+
+class HrEvent(db.Model):
+    """인사 변동 — 입사·퇴사·휴직·복직. 급여 반영 여부는 services/ops.py가 급여 데이터로 확인."""
+    __tablename__ = "hr_events"
+    id = db.Column(db.Integer, primary_key=True)
+    client_code = db.Column(db.String(10), index=True)
+    emp_no = db.Column(db.String(10), index=True)
+    name = db.Column(db.String(50))
+    event_type = db.Column(db.String(5))  # 입사 / 퇴사 / 휴직 / 복직
+    event_date = db.Column(db.String(10))  # YYYY-MM-DD
+    note = db.Column(db.String(200))
+    source = db.Column(db.String(10), default="직접 등록")  # 직접 등록 / 인사자료
+    done = db.Column(db.Boolean, default=False)  # 담당자가 '처리 완료'로 확인
+    created_by = db.Column(db.String(50))
+    created_at = db.Column(db.DateTime, default=now)
+
+
+class ClientNote(db.Model):
+    """고객사별 급여 산정 기준·수당·공제 기준·업무 특이사항."""
+    __tablename__ = "client_notes"
+    id = db.Column(db.Integer, primary_key=True)
+    client_code = db.Column(db.String(10), index=True)
+    category = db.Column(db.String(10))  # 산정 기준 / 수당 기준 / 공제 기준 / 업무 특이사항
+    title = db.Column(db.String(100))
+    content = db.Column(db.Text)
+    effective_from = db.Column(db.String(10))  # 적용 시작 (YYYY-MM)
+    active = db.Column(db.Boolean, default=True)
+    updated_by = db.Column(db.String(50))
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now)
+
+
+class ChangeLog(db.Model):
+    """설정·기준 변경 이력 (누가 언제 무엇을 어떻게 바꿨는지)."""
+    __tablename__ = "change_logs"
+    id = db.Column(db.Integer, primary_key=True)
+    client_code = db.Column(db.String(10), index=True)  # 공통 설정이면 비움
+    target = db.Column(db.String(20))  # 급여 일정 / 기준·특이사항 / 탐지 규칙 / 급여 항목 설명 / 인사 변동
+    target_name = db.Column(db.String(120))
+    action = db.Column(db.String(10))  # 등록 / 수정 / 보관 / 삭제
+    before = db.Column(db.Text)
+    after = db.Column(db.Text)
+    reason = db.Column(db.String(200))
+    changed_by = db.Column(db.String(50))
+    changed_at = db.Column(db.DateTime, default=now)

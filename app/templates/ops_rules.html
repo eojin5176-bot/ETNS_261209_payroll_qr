@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}기준·특이사항{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📌 급여 기준·특이사항 — {{ cur.name }}</h1>
+    <div class="muted">고객사마다 다른 <b>급여 산정 기준, 수당·공제 기준, 업무 특이사항</b>을 적어 두고, 바뀔 때마다 <b>누가·언제·무엇을</b> 바꿨는지 남깁니다.</div></div>
+</div>
+<div class="scope-note"><div style="font-size:22px">📅</div><div><b>급여 일정</b> · {{ sched }}
+  {% if current_user.role in ('ADMIN', 'REVIEWER') %}<a class="small" href="{{ url_for('ops.schedule') }}">마감·진행 현황에서 바꾸기 →</a>{% endif %}</div></div>
+
+<div class="note-grid">
+{% set icons = {'산정 기준': '🧮', '수당 기준': '💰', '공제 기준': '🧾', '업무 특이사항': '⚠️'} %}
+{% for c in cats %}
+  <div class="card note-col">
+    <h3>{{ icons[c] }} {{ c }} <span class="muted small">{{ notes[c]|length }}건</span></h3>
+    {% for n in notes[c] %}
+    <div class="note">
+      <b>{{ n.title }}</b>{% if n.effective_from %} <span class="pill">{{ n.effective_from }}부터</span>{% endif %}
+      <div class="small">{{ n.content }}</div>
+      <div class="muted small">{{ n.updated_by }} · {{ n.updated_at.strftime('%Y-%m-%d') if n.updated_at else '' }}
+        {% if current_user.role == 'ADMIN' %} · <a href="{{ url_for('ops.rules', edit=n.id) }}#form">수정</a>
+        · <form method="post" action="{{ url_for('ops.rules_toggle', nid=n.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn">보관</button></form>{% endif %}</div>
+    </div>
+    {% else %}<p class="muted small">등록된 내용이 없습니다.</p>{% endfor %}
+  </div>
+{% endfor %}
+</div>
+
+{% if current_user.role == 'ADMIN' %}
+<div class="card" id="form">
+  <h2>{{ '✏️ 수정 — ' ~ edit.title if edit else '➕ 새 기준·특이사항 등록' }}</h2>
+  <form method="post" action="{{ url_for('ops.rules_save') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="filters">
+      <select name="category">{% for c in cats %}<option {{ 'selected' if edit and edit.category == c }}>{{ c }}</option>{% endfor %}</select>
+      <input type="text" name="title" required maxlength="100" placeholder="제목 (예: 식대 비과세 한도)" value="{{ edit.title if edit else '' }}" style="width:260px">
+      <label class="small">적용 시작 <input type="month" name="effective_from" value="{{ edit.effective_from if edit else '' }}"></label>
+    </div>
+    <textarea name="content" required rows="3" style="width:100%" placeholder="내용 (예: 월 20만 원까지 비과세, 초과분은 과세 처리)">{{ edit.content if edit else '' }}</textarea>
+    <div class="filters" style="margin-top:8px">
+      <input type="text" name="reason" maxlength="200" placeholder="바꾸는 이유 (예: 2026년 고객사 취업규칙 개정)" style="width:360px">
+      <button class="btn">{{ '수정 저장' if edit else '등록' }}</button>{% if edit %} <a class="btn secondary" href="{{ url_for('ops.rules') }}">취소</a>{% endif %}
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>🕘 변경 이력 <span class="muted small">이 고객사 + 공통 설정 · 최근 {{ history|length }}건</span></h2>
+  <table class="t">
+    <tr><th>일시</th><th>대상</th><th>내용</th><th>변경 전</th><th>변경 후</th><th>이유</th><th>변경자</th></tr>
+    {% for h in history %}
+    <tr><td class="small" style="white-space:nowrap">{{ h.changed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td class="small">{{ h.target }}{% if not h.client_code %} <span class="pill">공통</span>{% endif %}</td>
+      <td><b>{{ h.target_name }}</b> <span class="ev">{{ h.action }}</span></td>
+      <td class="small chg-before">{{ h.before or '-' }}</td><td class="small chg-after">{{ h.after or '-' }}</td>
+      <td class="small">{{ h.reason or '' }}</td><td class="small">{{ h.changed_by }}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">아직 변경 이력이 없습니다.</td></tr>{% endfor %}
+  </table>
+  {% if archived %}<p class="muted small">보관된 항목 {{ archived|length }}건:
+    {% for n in archived %}{{ n.title }}{% if current_user.role == 'ADMIN' %} <form method="post" action="{{ url_for('ops.rules_toggle', nid=n.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn">다시 사용</button></form>{% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+</div>
+{% endblock %}

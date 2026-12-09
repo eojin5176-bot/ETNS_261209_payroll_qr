@@ -15,6 +15,10 @@ parser.add_argument("--port", type=int, default=5000)
 args = parser.parse_args()
 
 over = {"DB_PATH": Path(__file__).resolve().parent / "instance" / "payroll_demo.db"} if args.demo else None
+if args.demo:  # 시연 데이터(2025년)에 맞춘 업무 기준일
+    import datetime
+    import os
+    over["TODAY"] = datetime.date.fromisoformat(os.getenv("DEMO_TODAY", "2025-12-18"))
 app = create_app(over)
 
 if __name__ == "__main__":

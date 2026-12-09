@@ -154,7 +154,7 @@ def detect_anomalies(ctx):
     # M01 / M02 — 누락
     for emp in prv.index.difference(cur.index):
         status = emps.loc[emp, "status"] if emp in emps.index else "미등록"
-        if status != "퇴사":
+        if status not in ("퇴사", "휴직"):  # 휴직(무급)은 급여가 없을 수 있음 — 인사 변동 화면에서 따로 확인
             add("M01", emp, f"전월에 급여가 있었으나 당월 급여 데이터가 없습니다 (인사 상태: {status}).")
     active = emps[emps["status"] == "재직"].index
     for emp in active.difference(cur.index).difference(prv.index):

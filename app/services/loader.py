@@ -121,7 +121,8 @@ def _load_hr(xls, up):
         emp.employment_type = r["고용형태"]
         emp.annual_salary = _int(r.get("연봉(원)"))
         emp.perf_grade = r.get("종합_성과등급") if pd.notna(r.get("종합_성과등급")) else None
-        emp.status = "재직"
+        from .ops import status_from_events
+        emp.status = status_from_events(emp.emp_no) or "재직"  # 등록된 퇴사·휴직은 유지
         db.session.add(emp)
     # 월별 근태(정본) — 지각/결근/초과근무
     db.session.execute(delete(AttendanceMonthly).where(AttendanceMonthly.source == "HR",

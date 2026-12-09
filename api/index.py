@@ -20,7 +20,8 @@ if host:
 from app import create_app  # noqa: E402
 
 app = create_app({"DB_PATH": DB, "OUTPUT_DIR": Path("/tmp/output"), "BACKUP_DIR": Path("/tmp/backup"),
-                  "SAMPLE_DATA_DIR": ROOT / "web" / "sample", "WEB_DEMO": True})
+                  "SAMPLE_DATA_DIR": ROOT / "web" / "sample", "WEB_DEMO": True,
+                  "TODAY": __import__("datetime").date.fromisoformat(os.getenv("DEMO_TODAY", "2025-12-18"))})
 
 
 _flask_app = app

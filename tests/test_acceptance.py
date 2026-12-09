@@ -360,3 +360,85 @@ def test_check_rates_follow_policy(app):
     assert "국민연금 6%" in html and "테스트 연금 인상" in html
     c.post(f"/policies/{pid}/delete")
     assert a04(c) == before               # 지우면 원래대로
+
+
+def test_ops_schedule_deadline_alerts(app):
+    """② 고객사별 지급일·제출 기한, 진행 단계, 마감 임박 알림, 일정 변경 이력."""
+    from datetime import date
+    app.config["TODAY"] = date(2025, 11, 22)
+    try:
+        c = app.test_client()
+        login(c, "admin")
+        r = c.post("/ops/schedule/NXL", data={"submit_day": "15", "pay_day": "25", "contact": "박인사",
+                                              "reason": "테스트", "label": "2025-11"}, follow_redirects=True)
+        assert "급여 일정을 저장했습니다" in r.get_data(as_text=True)
+        html = c.get("/ops/schedule?label=2025-11").get_data(as_text=True)
+        assert "마감·진행 현황" in html and "11/25" in html and "D-3" in html
+        with app.test_request_context():
+            from app.models import Client
+            from app.services import ops as O
+            p = O.work_period()
+            assert p.label == "2025-11"
+            pg = O.progress("NXL", p)
+            assert pg["done"][0] and pg["done"][1] and pg["stage"] == 2  # 주입된 이상 건이 남아 '이상 처리' 단계
+            dl = O.deadline_alerts([db.session.get(Client, "NXL")])
+            assert any("지급일 D-3" in m for _, _, _, m in dl)
+        assert "지급일·제출 기한" in c.get("/").get_data(as_text=True)
+        assert "급여 일정" in c.get("/ops/rules").get_data(as_text=True)  # 변경 이력
+    finally:
+        app.config.pop("TODAY", None)
+
+
+def test_ops_hr_events_reflection(app):
+    """③ 인사 변동 등록 → 급여 반영 여부 자동 확인 (퇴사 후 급여 지급 = 미반영)."""
+    with app.app_context():
+        from sqlalchemy import select
+
+        from app.models import PayPeriod, PayrollSnapshot
+        p11 = db.session.scalar(select(PayPeriod).where(PayPeriod.year == 2025, PayPeriod.month == 11))
+        emp = db.session.scalar(select(PayrollSnapshot.emp_no).join(Employee, Employee.emp_no == PayrollSnapshot.emp_no)
+                                .where(PayrollSnapshot.period_id == p11.id, Employee.client_code == "NXL")
+                                .order_by(PayrollSnapshot.emp_no.desc()))
+    c = app.test_client()
+    login(c, "admin")
+    r = c.post("/ops/hr/add", data={"emp": emp, "event_type": "퇴사", "event_date": "2025-10-15", "note": "t"},
+               follow_redirects=True)
+    assert "급여 반영 확인: 미반영" in r.get_data(as_text=True)  # 퇴사 다음 달(11월)에도 급여가 있음
+    with app.app_context():
+        from app.models import HrEvent
+        from app.services import ops as O
+        assert db.session.get(Employee, emp).status == "퇴사"
+        ev = db.session.scalar(select(HrEvent).where(HrEvent.emp_no == emp))
+        assert O.check_event(ev)[0] == "미반영"
+        eid = ev.id
+    html = c.get("/ops/hr?state=미반영").get_data(as_text=True)
+    assert emp in html and "급여 미반영" in html
+    assert "급여에 반영되지 않은 인사 변동" in c.get("/").get_data(as_text=True)
+    c.post(f"/ops/hr/{eid}/delete")
+    with app.app_context():
+        assert db.session.get(Employee, emp).status == "재직"
+    c.post("/ops/hr/import")
+    with app.app_context():
+        from app.models import HrEvent
+        assert db.session.query(HrEvent).filter_by(event_type="입사", source="인사자료").count() > 0
+
+
+def test_ops_client_rules_history(app):
+    """④ 고객사별 기준·특이사항 등록·수정과 변경 이력."""
+    c = app.test_client()
+    login(c, "admin")
+    c.post("/ops/rules/save", data={"category": "수당 기준", "title": "식대", "content": "월 20만 원 비과세",
+                                    "effective_from": "2025-01"})
+    with app.app_context():
+        from app.models import ChangeLog, ClientNote
+        n = db.session.query(ClientNote).filter_by(title="식대").one()
+        nid = n.id
+    c.post("/ops/rules/save", data={"id": str(nid), "category": "수당 기준", "title": "식대",
+                                    "content": "월 25만 원 비과세", "reason": "취업규칙 개정"})
+    html = c.get("/ops/rules").get_data(as_text=True)
+    assert "월 25만 원 비과세" in html and "취업규칙 개정" in html and "월 20만 원 비과세" in html
+    with app.app_context():
+        from app.models import ChangeLog
+        assert db.session.query(ChangeLog).filter_by(target="기준·특이사항").count() == 2
+    login(c, "agent")
+    assert c.get("/ops/rules").status_code == 200 and c.post("/ops/rules/save", data={}).status_code == 403

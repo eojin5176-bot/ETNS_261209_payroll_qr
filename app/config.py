@@ -28,6 +28,8 @@ class Config:
     MAIL_TEST_MAX = int(os.getenv("MAIL_TEST_MAX", "3"))
     MAIL_INTERVAL_SEC = float(os.getenv("MAIL_INTERVAL_SEC", "1.0"))
     # 브랜드: 서비스 운영사(우리 회사)와 고객사(급여를 맡긴 기업)
+    # 시연 기준일 (예: 2025-12-18) — 시연 데이터(2025년)에 맞춰 마감 D-day·정책 알림을 계산. 비우면 오늘 날짜
+    TODAY = (__import__("datetime").date.fromisoformat(os.getenv("DEMO_TODAY")) if os.getenv("DEMO_TODAY") else None)
     COMPANY_NAME = os.getenv("COMPANY_NAME", "Etners")
     CLIENT_NAME = os.getenv("CLIENT_NAME", "넥스트라인(주)")
     QR_MAX_FAIL = 5

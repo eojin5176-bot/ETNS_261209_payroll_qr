@@ -20,10 +20,17 @@
         </select>
       </form>
       {% else %}<small>고객사 · {{ brand.client }}</small>{% endif %}
+      {% if config.TODAY %}<div class="demo-day" title="시연 데이터(2025년)에 맞춘 업무 기준일입니다">📅 시연 기준일 {{ config.TODAY.strftime('%Y-%m-%d') }}</div>{% endif %}
     </div>
     {% set ep = request.endpoint or '' %}
     <nav>
       <a href="{{ url_for('main.index') }}" class="{{ 'active' if ep == 'main.index' }}"><span class="nav-txt"><i class="nav-ic">🏠</i>대시보드</span>{% if urgent %}<span class="nav-badge" title="긴급 항목 수">{{ urgent|length }}</span>{% endif %}</a>
+      <div class="group">고객사 관리</div>
+      {% if current_user.role in ('ADMIN', 'REVIEWER') %}
+      <a href="{{ url_for('ops.schedule') }}" class="{{ 'active' if ep.startswith('ops.schedule') }}"><span class="nav-txt"><i class="nav-ic">📅</i>마감·진행 현황</span>{% if urgent_badge and urgent_badge.get('schedule') %}<span class="nav-badge" title="마감 임박">{{ urgent_badge['schedule'] }}</span>{% endif %}</a>
+      <a href="{{ url_for('ops.hr') }}" class="{{ 'active' if ep.startswith('ops.hr') }}"><span class="nav-txt"><i class="nav-ic">👥</i>인사 변동</span>{% if urgent_badge and urgent_badge.get('hr') %}<span class="nav-badge" title="급여 미반영">{{ urgent_badge['hr'] }}</span>{% endif %}</a>
+      {% endif %}
+      <a href="{{ url_for('ops.rules') }}" class="{{ 'active' if ep.startswith('ops.rules') }}"><span class="nav-txt"><i class="nav-ic">📌</i>기준·특이사항</span></a>
       {% if current_user.role in ('ADMIN', 'REVIEWER') %}
       <div class="group">급여 검수</div>
       {% if current_user.role == 'ADMIN' %}<a href="{{ url_for('upload.index') }}" class="{{ 'active' if ep.startswith('upload') }}"><span class="nav-txt"><i class="nav-ic">📤</i>데이터 업로드</span></a>{% endif %}
