@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import delta, sev, st %}
+{% block title %}임직원 급여 이슈 조회{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>임직원 급여 이슈 조회</h1>
+  <div class="muted">이름(일부만 입력해도 됨) 또는 사번(EMP0003 또는 숫자 3)을 입력하면 그 달의 급여 변동과 이슈를 바로 보여줍니다.</div></div></div>
+
+<div class="card">
+  <form method="get" class="filters" style="margin:0">
+    <input type="text" name="q" value="{{ q }}" placeholder="예) 김철수, 하늘, EMP0012, 12" autofocus style="width:320px;font-size:16px;padding:10px 14px">
+    <select name="period" style="font-size:15px;padding:9px 10px">
+      {% for p in periods|reverse %}<option value="{{ p.label }}" {{ 'selected' if period and p.id == period.id }}>{{ p.label_kr }} ({{ p.status }})</option>{% endfor %}
+    </select>
+    <button class="btn">조회</button>
+  </form>
+</div>
+
+{% if q %}
+  {% if not cards %}
+  <div class="card">
+    <div class="alert warn" style="margin:0 0 12px"><b>'{{ q }}'</b>(이)라는 임직원을 찾을 수 없습니다. 이름에 오타가 없는지 확인해 주세요.</div>
+    {% if similar %}
+      <h3>혹시 이 직원을 찾으시나요?</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        {% for e in similar %}<a class="btn secondary sm" href="{{ url_for('inquiry.search', q=e.emp_no, period=period.label if period) }}">{{ e.name }} <span style="font-weight:400">· {{ e.division }} {{ e.grade }}</span></a>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="muted">'{{ q }}' 검색 결과 <b>{{ total }}명</b> · 기준 월 <b>{{ period.label_kr }}</b>
+    {% if total > 1 %} — 이름이 같은 직원이 있을 수 있으니 부서·직급을 꼭 확인하세요.{% endif %}
+    {% if total > cards|length %} (상위 {{ cards|length }}명만 표시){% endif %}</p>
+
+  {% for c in cards %}{% set e = c.emp %}
+  <div class="card" style="{{ 'border:2px solid var(--sev-high)' if c.urgent }}">
+    <div class="page-head" style="margin-bottom:12px">
+      <div>
+        <h2 style="margin:0">{% if e.client_code in client_names %}<span class="badge" style="background:var(--brand-bg);color:var(--brand-dark);font-size:13px;vertical-align:middle;margin-right:6px">🏢 {{ client_names[e.client_code] }}</span>{% endif %}{{ e.name }} <span class="muted" style="font-weight:400;font-size:15px">{{ e.emp_no }} · {{ e.division }} {{ e.team }} · {{ e.grade }}{% if e.position %}/{{ e.position }}{% endif %}</span></h2>
+      </div>
+      <div>
+        {% if c.urgent %}<span class="badge sev-높음" style="font-size:14px;padding:4px 12px">🚨 즉답 금지 · 확인 필요</span>
+        {% elif c.has_data and c.anomalies %}<span class="badge sev-중간" style="font-size:14px;padding:4px 12px">이슈 있음</span>
+        {% elif c.has_data %}<span class="badge st-정상" style="font-size:14px;padding:4px 12px">✓ 특이사항 없음</span>{% endif %}
+        <a class="btn sm" href="{{ url_for('inquiry.detail', emp_no=e.emp_no, period=period.label) }}">응대 가이드 보기 →</a>
+      </div>
+    </div>
+
+    {% if not c.has_data %}
+      <div class="muted">{{ period.label_kr }} 급여 데이터가 없습니다.</div>
+    {% else %}
+    <div class="grid g3" style="gap:14px">
+      <div class="stat"><div class="label">실수령액 ({{ period.label_kr }})</div><div class="value" style="font-size:22px">{{ c.snap.net_pay|num }}원</div>
+        <div class="delta">{% if c.prev_snap %}{{ c.prev.label_kr }} 대비 {{ delta(c.net_diff) }}원{% else %}비교할 전월 없음{% endif %}</div></div>
+      <div class="stat"><div class="label">지급합계</div><div class="value" style="font-size:22px">{{ c.snap.total_pay|num }}원</div>
+        <div class="delta">{% if c.prev_snap %}전월 대비 {{ delta(c.pay_diff) }}원{% endif %}</div></div>
+      <div class="stat {{ 'danger' if c.urgent }}"><div class="label">이상 탐지</div><div class="value" style="font-size:22px">{{ c.anomalies|length }}건</div>
+        <div class="delta">{% if c.open_high %}<b class="up">미처리 긴급 {{ c.open_high }}건</b>{% elif c.anomalies %}긴급 아님 (심각도 중간·낮음 또는 처리 완료){% else %}없음{% endif %}</div></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:14px;gap:18px">
+      <div>
+        <h3>💡 주요 변동 원인</h3>
+        {% if not c.analyzed %}<div class="alert warn small">이 달은 아직 비교·검수를 실행하지 않아 원인 분석이 없습니다.</div>
+        {% else %}
+          {% for x in c.causes %}
+            <div class="script" {% if x.cause_code == 'C99' %}style="border-color:var(--sev-high);background:var(--sev-high-bg)"{% endif %}>
+              <b>{{ cause_names.get(x.cause_code) }}</b> <span class="small">실수령 {{ delta(x.amount_effect) }}원</span><br>
+              {% if x.cause_code == 'C99' %}자동으로 원인을 찾지 못함 — {{ (x.evidence|fromjson).get('items') }}{% else %}{{ x.message }}{% endif %}
+            </div>
+          {% else %}<div class="muted">전월 대비 눈에 띄는 변동이 없습니다.</div>{% endfor %}
+        {% endif %}
+      </div>
+      <div>
+        <h3>⚠ 이상 탐지 내역</h3>
+        {% for a in c.anomalies %}
+          <div style="padding:7px 0;border-bottom:1px solid #f3e4d6">{{ sev(a.severity) }} <b>{{ a.rule_code }}</b> {{ rules[a.rule_code].name if a.rule_code in rules }} {{ st(a.status) }}
+            <div class="small muted">{{ a.detail }}</div></div>
+        {% else %}<div class="muted">이 달 탐지된 이상이 없습니다 ✓</div>{% endfor %}
+        {% if c.other_periods %}
+          <p class="small" style="margin-top:10px"><b>다른 달 이슈:</b>
+            {% for p, n in c.other_periods %}<a href="{{ url_for('inquiry.search', q=e.emp_no, period=p.label) }}">{{ p.label_kr }} {{ n }}건</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+{% endif %}
+{% endblock %}

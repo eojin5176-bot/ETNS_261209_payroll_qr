@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}데이터 업로드{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>데이터 업로드</h1>
+  <div class="muted">급여·인사·근태 엑셀을 올리면 데이터베이스에 저장됩니다. 원본 엑셀 파일은 수정하지 않습니다.</div></div></div>
+
+<div class="scope-note">
+  <div style="font-size:22px">🏢</div>
+  <div><div>지금 올리는 파일은 <b>{{ cur.name if cur else '-' }}</b> 데이터로 저장됩니다.
+    <span class="muted small">다른 기업이면 왼쪽 메뉴의 '담당 고객사'를 먼저 바꾸세요.</span></div>
+    <div class="flow"><span>① 월별 급여 업로드</span><i>→</i><span>② 전월 비교·이상 탐지 <b>자동</b></span><i>→</i>
+      <span>③ 검수 리포트 초안 <b>자동</b></span><i>→</i><span>④ 담당자 확인 후 '검토요청 → 승인·확정'</span></div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>엑셀 파일 올리기</h2>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p><label>데이터 유형<br>
+        <select name="data_type" style="width:100%">
+          <option value="">자동 판별 (시트 이름으로 알아서 구분)</option>
+          {% for k, v in data_types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+        </select></label></p>
+      <p><input type="file" name="file" accept=".xlsx,.xls" required></p>
+      <button class="btn">업로드 및 적재</button>
+    </form>
+    <ul class="muted small" style="margin-top:14px">
+      <li>권장 순서: 인사·근태 → 급여 상세 → 월별 급여 → 출퇴근 로그</li>
+      <li>같은 파일을 두 번 올리면 자동으로 막습니다 (중복 적재 방지).</li>
+      <li>월별 급여를 올리면 <b>전월 비교·이상 탐지와 검수 리포트 초안이 자동으로 만들어지고</b>, 리포트 화면으로 바로 이동합니다.</li>
+      <li>같은 달 급여를 다시 올리면 <b>이 고객사</b>의 그 달 데이터만 교체됩니다 (다른 기업 데이터는 그대로). 확정된 달은 교체할 수 없습니다.</li>
+      <li>파일에 다른 고객사 직원이 섞여 있으면 저장하지 않고 알려 드립니다.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>넥스트라인 실습 데이터 일괄 적재</h2>
+    <p class="muted">실습 폴더(<code>{{ config.SAMPLE_DATA_DIR }}</code>)의 엑셀 4종을 한 번에 적재합니다. 이미 적재한 파일은 건너뜁니다.</p>
+    <form method="post" action="{{ url_for('upload.sample') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn secondary">실습 데이터 일괄 적재</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>업로드 이력</h2>
+  <table class="t">
+    <tr><th>일시</th><th>고객사</th><th>파일명</th><th>유형</th><th class="num">행 수</th><th>업로드자</th></tr>
+    {% for u in uploads %}
+    <tr><td class="nowrap">{{ u.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td><td class="nowrap">{{ names.get(u.client_code, u.client_code or '-') }}</td><td>{{ u.file_name }}</td>
+      <td>{{ data_types.get(u.data_type, u.data_type) }}</td><td class="num">{{ u.row_count|num }}</td><td>{{ u.uploaded_by }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">업로드 이력이 없습니다</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

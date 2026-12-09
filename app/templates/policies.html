@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}세법·정책 변경{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📢 세법·정책 변경 알림</h1>
+    <div class="muted">최저임금·4대보험 요율·세법처럼 급여 계산을 바꿔야 하는 제도 변경을 모아 둡니다.
+      시행 <b>{{ before_days }}일 전</b>부터 대시보드와 왼쪽 메뉴에 알림이 뜹니다.</div></div>
+  <form method="post" action="{{ url_for('policy.read_all') }}" class="no-print">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn secondary sm">알림 모두 확인</button>
+  </form>
+</div>
+
+<div class="scope-note"><div style="font-size:22px">🏢</div>
+  <div><b>{{ cur.name if cur else '-' }}</b> 직원의 최근 급여{% if period %}({{ period.label_kr }}){% endif %}로 영향을 <b>어림</b>했습니다.
+    <span class="muted small">규모를 미리 보기 위한 추정입니다. 실제 공제액은 급여 프로그램의 기준소득월액·보수월액으로 계산하세요.</span></div></div>
+
+<div class="filters" style="margin-bottom:12px">
+  <a class="btn sm {{ '' if show != 'all' else 'secondary' }}" href="{{ url_for('policy.index') }}">지금 챙길 것 (예정·시행 중)</a>
+  <a class="btn sm {{ '' if show == 'all' else 'secondary' }}" href="{{ url_for('policy.index', show='all') }}">전체 보기 (지난 변경 {{ n_past }}건 포함)</a>
+  <span class="muted small">오늘 {{ today.strftime('%Y-%m-%d') }}</span>
+</div>
+
+{% for r in rows %}{% set p = r.p %}{% set im = r.impact %}
+<div class="card policy-card st-{{ r.state }} {{ 'unread' if not r.read and r.state != '지난' }}" id="p{{ p.id }}">
+  <div class="pc-head">
+    <div>
+      <span class="pc-cat">{{ p.category }}</span>
+      {% if r.state == '예정' %}<span class="pc-when soon">시행 D-{{ r.days }}</span>
+      {% elif r.state == '시행중' %}<span class="pc-when now">시행 {{ r.days }}일째</span>
+      {% else %}<span class="pc-when past">시행됨</span>{% endif %}
+      <span class="muted small">{{ p.effective_date.strftime('%Y-%m-%d') }} 시행</span>
+      {% if p.apply_check and p.impact in ('RATE', 'LTC', 'NP_CAP') %}<span class="pc-apply" title="이 날짜 이후 급여 월의 4대보험 재계산 검수(A03·A04)에 이 요율을 씁니다">🔗 급여 검수에 반영</span>
+      {% elif p.impact in ('RATE', 'LTC', 'NP_CAP') %}<span class="pc-noapply" title="안내만 하고 검수 요율에는 쓰지 않습니다">안내만 (검수 미반영)</span>{% endif %}
+      {% if not p.verified %}<span class="pc-check" title="공식 고시 원문으로 아직 확인하지 못했습니다">⚠ 공식 자료 확인 필요</span>{% endif %}
+      <h3 style="margin:6px 0 0">{{ p.title }}</h3>
+    </div>
+    <div class="no-print" style="display:flex;gap:6px;align-items:flex-start">
+      {% if not r.read and r.state != '지난' %}
+      <form method="post" action="{{ url_for('policy.read', pid=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn sm">✔ 확인했어요</button></form>
+      {% elif r.state != '지난' %}<span class="muted small">✔ 확인함</span>{% endif %}
+      {% if current_user.role == 'ADMIN' %}<a class="btn sm secondary" href="{{ url_for('policy.index', show='all', edit=p.id) }}#form">수정</a>{% endif %}
+    </div>
+  </div>
+  <div class="pc-change"><span class="pc-before">{{ p.before }}</span><span class="pc-arrow">→</span><span class="pc-after">{{ p.after }}</span></div>
+  <p style="margin:8px 0">{{ p.easy_desc }}</p>
+  {% if im %}
+    {% if im.empty %}<div class="pc-impact muted">이 고객사에는 아직 급여 데이터가 없어 영향을 계산할 수 없습니다.</div>
+    {% else %}
+    <div class="pc-impact lv-{{ im.level }}"><b>{{ cur.name }} 영향:</b> {{ im.msg }}
+      {% if im.affected %}
+      <details style="margin-top:6px"><summary>해당 직원 {{ im.affected|length }}명 보기</summary>
+        <table class="t" style="margin-top:6px">
+          <tr><th>사번</th><th>성명</th><th class="num">{{ '기본급+고정수당' if p.impact == 'MIN_WAGE' else '월 지급합계' }}</th><th class="num">{{ '부족액' if p.impact == 'MIN_WAGE' else '국민연금 증가(월)' }}</th></tr>
+          {% for x in im.affected[:50] %}
+          <tr><td><a href="{{ url_for('inquiry.detail', emp_no=x.emp) }}">{{ x.emp }}</a></td><td>{{ x.name }}</td><td class="num">{{ x.now|num }}</td><td class="num">{{ x.gap|num }}</td></tr>
+          {% endfor %}
+        </table>{% if im.affected|length > 50 %}<div class="muted small">외 {{ im.affected|length - 50 }}명</div>{% endif %}
+      </details>{% endif %}
+    </div>
+    {% endif %}
+  {% endif %}
+  <div class="muted small" style="margin-top:8px">출처: {% if p.source_url %}<a href="{{ p.source_url }}" target="_blank" rel="noopener">{{ p.source_name or p.source_url }}</a>{% else %}{{ p.source_name or '-' }}{% endif %}
+    {% if p.checked_on %} · 확인일 {{ p.checked_on.strftime('%Y-%m-%d') }}{% endif %} · 등록 {{ p.created_by }}</div>
+</div>
+{% else %}
+<div class="card empty">지금 챙길 변경이 없습니다.</div>
+{% endfor %}
+
+{% if current_user.role == 'ADMIN' %}
+<div class="card" id="form">
+  <h2>{{ '변경 내용 수정' if edit else '＋ 새 변경 등록' }}</h2>
+  <p class="muted small">뉴스·고시·공단 안내에서 본 변경을 직접 등록하세요. 등록하면 시행 {{ before_days }}일 전부터 모든 담당자에게 알림이 갑니다.</p>
+  <form method="post" action="{{ url_for('policy.save') }}" class="policy-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="grid g3">
+      <label>분류<br><select name="category">{% for c in categories %}<option {{ 'selected' if edit and edit.category == c }}>{{ c }}</option>{% endfor %}</select></label>
+      <label>시행일<br><input type="date" name="effective_date" required value="{{ edit.effective_date.strftime('%Y-%m-%d') if edit else '' }}"></label>
+      <div><label><input type="checkbox" name="verified" value="1" {{ 'checked' if not edit or edit.verified }}> 공식 자료(고시·공단 안내)로 확인함</label><br>
+        <label><input type="checkbox" name="apply_check" value="1" {{ 'checked' if not edit or edit.apply_check }}> 급여 검수 요율에 반영 (요율·상한 변경일 때)</label></div>
+    </div>
+    <p><label>제목<br><input name="title" required style="width:100%" value="{{ edit.title if edit else '' }}" placeholder="예) 2028년 최저임금"></label></p>
+    <div class="grid g2">
+      <label>바뀌기 전<br><input name="before" style="width:100%" value="{{ edit.before if edit else '' }}" placeholder="예) 시급 10,700원"></label>
+      <label>바뀐 후<br><input name="after" style="width:100%" value="{{ edit.after if edit else '' }}" placeholder="예) 시급 11,000원"></label>
+    </div>
+    <p><label>쉬운 설명 (담당자·직원 안내용)<br><textarea name="easy_desc" rows="2" style="width:100%">{{ edit.easy_desc if edit else '' }}</textarea></label></p>
+    <div class="grid g2">
+      <label>출처 이름<br><input name="source_name" style="width:100%" value="{{ edit.source_name if edit else '' }}" placeholder="예) 고용노동부 고시"></label>
+      <label>출처 주소(URL)<br><input name="source_url" style="width:100%" value="{{ edit.source_url if edit else '' }}"></label>
+    </div>
+    <p><label>영향 자동 계산<br><select name="impact" id="impactSel">{% for k, v in impacts.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.impact == k }}>{{ v }}</option>{% endfor %}</select></label></p>
+    <div class="grid g4 imp-params">
+      <label data-for="MIN_WAGE">새 최저 시급(원)<br><input name="p_hourly" value="{{ eparams.hourly or '' }}"></label>
+      <label data-for="RATE">항목<br><select name="p_item"><option value="NP" {{ 'selected' if eparams.item == 'NP' }}>국민연금</option><option value="HI" {{ 'selected' if eparams.item == 'HI' }}>건강보험</option><option value="EI" {{ 'selected' if eparams.item == 'EI' }}>고용보험</option></select></label>
+      <label data-for="RATE LTC NP_CAP">이전 값<br><input name="p_from" value="{{ eparams['from'] or eparams.from_cap or '' }}" placeholder="직원 부담 % 또는 상한액"></label>
+      <label data-for="RATE LTC NP_CAP">바뀐 값<br><input name="p_to" value="{{ eparams['to'] or eparams.to_cap or '' }}"></label>
+      <label data-for="LTC">건강보험 직원 요율(%)<br><input name="p_hi" value="{{ eparams.hi_rate or 3.595 }}"></label>
+      <label data-for="NP_CAP">국민연금 직원 요율(%)<br><input name="p_rate" value="{{ eparams.rate or 4.75 }}"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn">{{ '수정 저장' if edit else '등록' }}</button>
+      {% if edit %}<a class="btn secondary" href="{{ url_for('policy.index', show='all') }}">취소</a>{% endif %}
+    </div>
+  </form>
+  {% if edit %}
+  <form method="post" action="{{ url_for('policy.delete', pid=edit.id) }}" style="margin-top:8px" onsubmit="return confirm('이 변경 안내를 삭제할까요?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm secondary">삭제</button></form>
+  {% endif %}
+</div>
+<script>
+(function(){const s=document.getElementById('impactSel');function f(){document.querySelectorAll('.imp-params [data-for]').forEach(l=>{l.style.display=l.dataset.for.split(' ').includes(s.value)?'':'none'})}s.addEventListener('change',f);f();})();
+</script>
+{% endif %}
+{% endblock %}

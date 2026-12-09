@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "_macros.html" import delta, sev, st %}
+{% block title %}{{ emp.name }} 조회{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ emp.name }} <span class="muted" style="font-weight:400">{{ emp.emp_no }}</span></h1>
+    <div class="muted">{{ emp.division }} · {{ emp.team }} · {{ emp.grade }}{% if emp.position %}/{{ emp.position }}{% endif %}</div></div>
+  <div class="no-print">
+    <form method="get" class="inline"><select name="period" onchange="this.form.submit()">
+      {% for p in periods|reverse %}<option value="{{ p.label }}" {{ 'selected' if p.id == period.id }}>{{ p.label_kr }} ({{ p.status }})</option>{% endfor %}</select></form>
+    <a class="btn secondary sm" href="{{ url_for('inquiry.search') }}">다른 직원 조회</a>
+  </div>
+</div>
+
+{% if not d %}
+  <div class="card empty">{{ period.label_kr }} 급여 데이터가 없습니다.</div>
+{% else %}
+{% set snap = d.snap %}{% set ps = d.prev_snap %}
+
+{% if not run %}<div class="alert warn">이 달은 아직 비교·검수를 실행하지 않아 변동 원인이 없습니다.</div>{% endif %}
+
+{# ───── 30초 요약: 통화 중 이것만 보면 됨 ───── #}
+<div class="quick v-{{ guide.verdict[0] }}">
+  <div class="quick-top">
+    <span class="verdict">{{ guide.verdict[1] }}</span>
+    <div class="quick-net">
+      <span class="small">{{ period.label_kr }} 실수령액</span>
+      <b>{{ snap.net_pay|num }}원</b>
+      {% if ps %}<span class="nd">전월 대비 {{ delta(guide.net_diff) }}원</span>{% endif %}
+    </div>
+    <button class="btn sm no-print" onclick="copyText('copyBox', this)">📋 답변 문구 복사</button>
+  </div>
+
+  {% if guide.blocked and guide.reasons %}
+  <div class="why-stop"><b>왜 즉답하면 안 되나요?</b>
+    <ul>{% for r in guide.reasons %}<li>{{ r }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  <div class="quick-grid">
+    <div>
+      <h3>① 핵심 원인 TOP 3</h3>
+      <ol class="top-causes">
+      {% for x in guide.short %}
+        <li><span class="amt {{ 'plus' if x.effect > 0 else 'minus' }}">{{ '+' if x.effect > 0 else '−' }}{{ x.effect|abs|num }}원</span>
+          <b>{{ x.name }}</b><span class="small">{{ x.text }}</span></li>
+      {% else %}<li class="muted">전월 대비 눈에 띄는 변동이 없습니다.</li>{% endfor %}
+      </ol>
+    </div>
+    <div>
+      <h3>② 이렇게 말하세요</h3>
+      <ol class="steps">{% for k, t in guide.steps %}<li><span class="k">{{ k }}</span>{{ t }}</li>{% endfor %}</ol>
+      {% if guide.key_checks %}
+      <h3 style="margin-top:14px">③ 통화 전 꼭 확인</h3>
+      <ul class="chk">{% for c in guide.key_checks %}<li>{{ c }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </div>
+  <pre id="copyBox" style="display:none">{{ guide.copy_text }}</pre>
+</div>
+
+{# ───── 자세히 보기 (필요할 때만 펼침) ───── #}
+<details class="card more">
+  <summary>📖 자세히 보기 — 전체 원인 설명 · 확인 포인트 · 후속 조치{% if d.attendance_issues %} · 근태 근거{% endif %}</summary>
+  <div class="headline" style="margin-top:12px">{{ guide.headline }}</div>
+  <div class="grid g2">
+    <div>
+      <h3>전체 원인 설명</h3>
+      {% for sc in guide.scripts %}
+        <div class="script" {% if sc.code == 'C99' %}style="border-color:var(--sev-high);background:var(--sev-high-bg)"{% endif %}>
+          <b>{{ sc.name }}</b> <span class="small">{{ delta(sc.effect) }}원</span><br>{{ sc.text }}</div>
+      {% else %}<div class="muted">전월 대비 변동이 없습니다.</div>{% endfor %}
+    </div>
+    <div>
+      <h3>확인 포인트</h3>
+      <ul>{% for c in guide.checks %}<li>{{ c }}</li>{% else %}<li class="muted">특별히 확인할 사항 없음</li>{% endfor %}</ul>
+      <h3>후속 조치 안내</h3>
+      <ul>{% for f in guide.follows %}<li>{{ f }}</li>{% endfor %}</ul>
+      {% if d.attendance_issues %}<h3>근태 근거 (출퇴근 로그)</h3>
+        <table class="t">{% for a in d.attendance_issues %}<tr><td>{{ a.date }} ({{ a.weekday }})</td><td>{{ a.status }}</td>
+          <td class="small">{{ a.check_in or '-' }}~{{ a.check_out or '-' }}{% if a.late_min %} · 지각 {{ a.late_min }}분{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+    </div>
+  </div>
+</details>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)">
+  <div class="card">
+    <h3>인적 정보</h3>
+    <dl class="kv">
+      <dt>사번</dt><dd>{{ emp.emp_no }}</dd><dt>소속</dt><dd>{{ emp.division }} / {{ emp.team }}</dd>
+      <dt>직급/직책</dt><dd>{{ emp.grade }} / {{ emp.position or '-' }}</dd><dt>입사일</dt><dd>{{ emp.hire_date }}</dd>
+      <dt>고용형태</dt><dd>{{ emp.employment_type }}</dd><dt>생년월일</dt><dd>{{ birth }}</dd>
+      <dt>성과등급</dt><dd>{{ emp.perf_grade or '-' }}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>급여 요약 <span class="muted small">{{ prev.label_kr if prev }} → {{ period.label_kr }}</span></h3>
+    <table class="t">
+      <tr><th></th><th class="num">전월</th><th class="num">당월</th><th class="num">증감</th></tr>
+      <tr><td class="nowrap">지급합계</td><td class="num">{{ ps.total_pay|num if ps else '-' }}</td><td class="num">{{ snap.total_pay|num }}</td><td class="num">{{ delta(snap.total_pay - ps.total_pay) if ps }}</td></tr>
+      <tr><td class="nowrap">공제합계</td><td class="num">{{ ps.total_deduct|num if ps else '-' }}</td><td class="num">{{ snap.total_deduct|num }}</td><td class="num">{{ delta(snap.total_deduct - ps.total_deduct) if ps }}</td></tr>
+      <tr><td class="nowrap"><b>실수령액</b></td><td class="num">{{ ps.net_pay|num if ps else '-' }}</td><td class="num"><b>{{ snap.net_pay|num }}</b></td><td class="num">{{ delta(snap.net_pay - ps.net_pay) if ps }}</td></tr>
+      <tr><td class="small muted">근태</td><td class="small num muted">{% if ps %}초과 {{ ps.overtime_h }}h · 결근 {{ ps.absent_days }} · 지각 {{ ps.late_days }}{% endif %}</td>
+        <td class="small num muted" colspan="2">초과 {{ snap.overtime_h }}h · 결근 {{ snap.absent_days }} · 지각 {{ snap.late_days }}</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>최근 실수령액 추이</h3>
+    <div class="chart-box" style="height:170px"><canvas id="chTrend"></canvas></div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h3>항목별 변동</h3>
+    <table class="t"><tr><th>항목</th><th class="num">전월</th><th class="num">당월</th><th class="num">증감</th></tr>
+      {% for ln in d.lines|sort(attribute='diff', reverse=true) if ln.diff %}<tr><td>{{ ln.name }} <span class="tip" data-tip="{{ ln.easy }}">?</span></td>
+        <td class="num">{{ ln.prev|num }}</td><td class="num">{{ ln.cur|num }}</td><td class="num">{{ delta(ln.diff) }}</td></tr>{% endfor %}
+      <tr><td colspan="4" class="small muted">변동 없는 항목은 생략</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>이상 탐지 이력 ({{ d.anomalies|length }}건)</h3>
+    {% for a in d.anomalies %}<div style="padding:5px 0;border-bottom:1px solid #f0f0f4">{{ sev(a.severity) }} <b>{{ a.rule_code }}</b> {{ st(a.status) }}<br>
+      <span class="small">{{ a.detail }}</span>{% if a.comment %}<br><span class="small muted">💬 {{ a.comment }}</span>{% endif %}</div>
+    {% else %}<div class="empty">이 달 탐지된 이상이 없습니다 ✓</div>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>문의 이력 등록</h3>
+  <form method="post" action="{{ url_for('inquiry.inquiries') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="emp_no" value="{{ emp.emp_no }}"><input type="hidden" name="period" value="{{ period.label }}">
+    <div class="filters">
+      <select name="channel">{% for c in channels %}<option>{{ c }}</option>{% endfor %}</select>
+      <select name="type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select>
+      <select name="status">{% if guide.blocked %}<option>접수</option><option>답변완료</option>{% else %}<option>답변완료</option><option>접수</option>{% endif %}<option>정정필요</option></select>
+    </div>
+    <div class="grid g2"><textarea name="question" rows="3" placeholder="문의 내용" required></textarea>
+      <textarea name="answer" rows="3" placeholder="답변 내용">{{ guide.steps|map(attribute=1)|join(" ") if not guide.blocked }}</textarea></div>
+    <button class="btn" style="margin-top:8px">저장</button>
+  </form>
+  {% if history %}
+  <table class="t" style="margin-top:14px"><tr><th>일시</th><th>대상월</th><th>채널</th><th>유형</th><th>문의</th><th>답변</th><th>상태</th><th>담당</th></tr>
+    {% for i in history %}<tr><td class="small nowrap">{{ i.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td class="small">{{ pmap[i.period_id].label if i.period_id in pmap }}</td>
+      <td>{{ i.channel }}</td><td>{{ i.type }}</td><td class="small">{{ i.question }}</td><td class="small">{{ i.answer or '' }}</td><td>{{ st(i.status) }}</td><td class="small">{{ i.agent_name or '' }}</td></tr>{% endfor %}
+  </table>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const T = {{ trend|tojson }};
+lineTrend("chTrend", T.map(t => t.label), T.map(t => t.value), "실수령액");
+</script>
+{% endblock %}

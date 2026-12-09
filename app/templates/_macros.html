@@ -1,0 +1,27 @@
+{% macro delta(v, invert=false) -%}
+  {%- if v is none -%}<span class="muted">-</span>
+  {%- elif v > 0 -%}<span class="up">▲ {{ v|num }}</span>
+  {%- elif v < 0 -%}<span class="down">▼ {{ (-v)|num }}</span>
+  {%- else -%}<span class="muted">0</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro stat(label, cur, prev=none, unit='원', tip=none) -%}
+<div class="stat">
+  <div class="label">{{ label }}{% if tip %} <span class="tip" data-tip="{{ tip }}">?</span>{% endif %}</div>
+  <div class="value">{{ cur|num }}<small style="font-size:13px;font-weight:400"> {{ unit }}</small></div>
+  {% if prev is not none %}<div class="delta">전월 대비 {{ delta(cur - prev) }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro sev(s) -%}<span class="badge sev-{{ s }}">{% if s == '높음' %}● {% elif s == '중간' %}▲ {% else %}○ {% endif %}{{ s }}</span>{%- endmacro %}
+{% macro st(s) -%}<span class="badge st-{{ s }}">{{ s }}</span>{%- endmacro %}
+
+{% macro pager(page, pages, args) -%}
+{% if pages > 1 %}<div class="pager">
+  {% for p in range(1, pages + 1) %}
+    {% if p == page %}<span class="cur">{{ p }}</span>
+    {% elif p <= 3 or p > pages - 2 or (p - page)|abs <= 2 %}<a href="?{{ args }}&page={{ p }}">{{ p }}</a>
+    {% elif p == 4 or p == pages - 2 %}<span>…</span>{% endif %}
+  {% endfor %}
+</div>{% endif %}
+{%- endmacro %}

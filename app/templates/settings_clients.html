@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}고객사·담당자{% endblock %}
+{% block content %}
+{% include "_settings_tabs.html" %}
+<div class="card">
+  <h2>고객사 목록</h2>
+  <p class="muted small" style="margin-top:-6px">담당자에게 체크한 기업만 그 담당자의 '명세서·QR 송부' 화면 윗칸에 나옵니다. 아무 기업도 배정되지 않은 담당자는 모든 기업을 봅니다.</p>
+  <table class="t">
+    <tr><th>코드</th><th>고객사</th><th class="num">직원 수</th><th>담당자</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td class="small">{{ r.client.code }}</td><td><b>{{ r.client.name }}</b></td><td class="num">{{ r.emps }}</td>
+      <td>
+        <form method="post" class="filters" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="assign"><input type="hidden" name="code" value="{{ r.client.code }}">
+          {% for u in users %}<label class="small" style="margin-right:10px"><input type="checkbox" name="u_{{ u.id }}" {{ 'checked' if u.id in r.assigned }}> {{ u.name }} <span class="muted">({{ u.role_name }})</span></label>{% endfor %}
+          <button class="btn sm secondary">배정 저장</button>
+        </form>
+      </td>
+      <td><a class="btn sm" href="{{ url_for('qr.index', client=r.client.code) }}">송부 화면 →</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h2>고객사 추가</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add">
+    <div class="filters">
+      <input type="text" name="name" placeholder="예) ○○물산(주)" required maxlength="60" style="width:280px">
+      <span class="small muted">담당자:</span>
+      {% for u in users %}<label class="small"><input type="checkbox" name="u_{{ u.id }}" {{ 'checked' if u.id == current_user.id }}> {{ u.name }}</label>{% endfor %}
+      <button class="btn">추가</button>
+    </div>
+  </form>
+  <p class="small muted" style="margin:8px 0 0">추가한 뒤 위 '송부 화면'에서 그 기업을 선택하고 '데이터 업로드'로 직원·급여 데이터를 올리면, 새 직원은 선택한 기업 소속으로 등록됩니다.</p>
+</div>
+{% endblock %}

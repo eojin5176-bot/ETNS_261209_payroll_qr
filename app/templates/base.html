@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}급여 변동 분석{% endblock %} · {{ brand.company }} 급여 서비스</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar no-print">
+    <div class="logo"><span class="brand-logo"><img class="{{ 'wide' if brand.custom }}" src="{{ brand.logo }}" alt="{{ brand.company }}">{% if not brand.custom %}<b>etners</b>{% endif %}</span><div class="svc">급여 변동 분석·문의 대응</div>
+      {% if my_clients|length > 1 %}
+      <form method="get" action="{{ request.path }}" class="client-pick" title="고르면 업로드·검수·리포트·송부·문의가 모두 이 기업 기준으로 바뀝니다">
+        <label>🏢 담당 고객사</label>
+        <select name="client" onchange="this.form.submit()">
+          {% for c in my_clients %}<option value="{{ c.code }}" {{ 'selected' if c.name == brand.client }}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </form>
+      {% else %}<small>고객사 · {{ brand.client }}</small>{% endif %}
+    </div>
+    {% set ep = request.endpoint or '' %}
+    <nav>
+      <a href="{{ url_for('main.index') }}" class="{{ 'active' if ep == 'main.index' }}"><span class="nav-txt"><i class="nav-ic">🏠</i>대시보드</span>{% if urgent %}<span class="nav-badge" title="긴급 항목 수">{{ urgent|length }}</span>{% endif %}</a>
+      {% if current_user.role in ('ADMIN', 'REVIEWER') %}
+      <div class="group">급여 검수</div>
+      {% if current_user.role == 'ADMIN' %}<a href="{{ url_for('upload.index') }}" class="{{ 'active' if ep.startswith('upload') }}"><span class="nav-txt"><i class="nav-ic">📤</i>데이터 업로드</span></a>{% endif %}
+      <a href="{{ url_for('analysis.pick') }}" class="{{ 'active' if ep.startswith('analysis') }}"><span class="nav-txt"><i class="nav-ic">🔍</i>비교·이상 탐지</span>{% if urgent_badge and urgent_badge.get('analysis') %}<span class="nav-badge" title="긴급 처리 필요">{{ urgent_badge['analysis'] }}</span>{% endif %}</a>
+      <a href="{{ url_for('reports.index') }}" class="{{ 'active' if ep.startswith('reports') }}"><span class="nav-txt"><i class="nav-ic">📑</i>검수 리포트</span>{% if urgent_badge and urgent_badge.get('reports') %}<span class="nav-badge" title="승인 대기">{{ urgent_badge['reports'] }}</span>{% endif %}</a>
+      {% endif %}
+      {% if current_user.role == 'ADMIN' %}
+      <div class="group">급여 지급·안내</div>
+      <a href="{{ url_for('qr.index') }}" class="{{ 'active' if ep.startswith('qr') }}"><span class="nav-txt"><i class="nav-ic">📧</i>명세서·QR 송부</span></a>
+      {% endif %}
+      <div class="group">문의 대응</div>
+      <a href="{{ url_for('inquiry.search') }}" class="{{ 'active' if ep in ('inquiry.search', 'inquiry.detail') }}"><span class="nav-txt"><i class="nav-ic">🙋</i>임직원 조회·응대</span></a>
+      <a href="{{ url_for('inquiry.inquiries') }}" class="{{ 'active' if ep == 'inquiry.inquiries' }}"><span class="nav-txt"><i class="nav-ic">💬</i>문의 이력·통계</span>{% if urgent_badge and urgent_badge.get('inquiry') %}<span class="nav-badge" title="처리 대기 문의">{{ urgent_badge['inquiry'] }}</span>{% endif %}</a>
+      <div class="group">법·제도</div>
+      <a href="{{ url_for('policy.index') }}" class="{{ 'active' if ep.startswith('policy') }}"><span class="nav-txt"><i class="nav-ic">📢</i>세법·정책 변경</span>{% if urgent_badge and urgent_badge.get('policy') %}<span class="nav-badge" title="새 알림">{{ urgent_badge['policy'] }}</span>{% endif %}</a>
+      {% if current_user.role == 'ADMIN' %}
+      <div class="group">설정</div>
+      <a href="{{ url_for('settings.rules') }}" class="{{ 'active' if ep.startswith('settings') }}"><span class="nav-txt"><i class="nav-ic">⚙️</i>규칙·문구 설정</span></a>
+      {% endif %}
+    </nav>
+    <div class="user">{{ current_user.name }} ({{ current_user.role_name }})<br><a href="{{ url_for('auth.logout') }}">로그아웃</a></div>
+  </aside>
+  <main class="main">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

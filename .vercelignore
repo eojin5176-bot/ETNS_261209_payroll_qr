@@ -1,0 +1,11 @@
+.env
+.env.*
+instance/
+backup/
+output/
+tests/
+.pytest_cache/
+__pycache__/
+*.pyc
+웹배포_로그인정보.txt
+*.md

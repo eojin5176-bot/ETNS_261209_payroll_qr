@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, sev, st, delta %}
+{% block title %}검수 리포트 {{ r.period.label }} v{{ r.version }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>급여 검수 리포트 — {{ client.name ~ ' ' if client }}{{ r.period.label_kr }} <span class="muted" style="font-weight:400">v{{ r.version }}</span> {{ st(r.status) }}</h1>
+    <div class="muted">비교 기준 {{ prev.label_kr if prev else '-' }} · 생성 {{ s.generated_at }} · 작성자 {{ r.created_by }}
+      {% if r.approved_by %} · 승인 {{ r.approved_by }} ({{ r.approved_at.strftime('%Y-%m-%d %H:%M') }}){% endif %}</div></div>
+  <div class="no-print">
+    <a class="btn secondary sm" href="{{ url_for('reports.download', rid=r.id) }}">엑셀 다운로드</a>
+    <a class="btn secondary sm" href="#" onclick="window.print();return false">인쇄 / PDF 저장</a>
+  </div>
+</div>
+
+{% if r.status != '확정' %}
+<div class="card no-print">
+  <form method="post" action="{{ url_for('reports.action', rid=r.id) }}" class="filters" style="margin:0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="comment" placeholder="검토 의견 (선택)" style="flex:1;min-width:240px">
+    {% if current_user.role == 'ADMIN' and r.status in ('작성', '반려') %}<button class="btn" name="action" value="request">검토 요청</button>{% endif %}
+    {% if current_user.role in ('REVIEWER', 'ADMIN') and r.status == '검토요청' %}
+      <button class="btn" name="action" value="approve" onclick="return confirm('승인하면 {{ client.name if client }} {{ r.period.label_kr }} 급여가 확정되어 더 이상 수정할 수 없습니다. 승인할까요?')">승인·확정</button>
+      <button class="btn danger" name="action" value="reject">반려</button>
+    {% endif %}
+  </form>
+  {% if open_high %}<div class="alert" style="margin:10px 0 0">심각도 '높음' 건 중 아직 '정상' 처리되지 않은 건이 {{ open_high }}건 있습니다. 승인 전 확인하세요.</div>{% endif %}
+</div>
+{% endif %}
+
+{% if c99 %}
+<div class="alert"><b>⚠ 원인 미상 {{ c99|length }}건</b> — 자동으로 원인을 찾지 못했습니다. 담당자 확인이 필요합니다.
+  <ul style="margin:6px 0 0">{% for c in c99 %}<li><a href="{{ url_for('inquiry.detail', emp_no=c.emp_no, period=r.period.label) }}">{{ c.emp_no }}</a> — {{ (c.evidence|fromjson).get('items') }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<h2>1. 요약</h2>
+<div class="grid g4">
+  {{ stat('대상 인원', s.cur.count, s.prv.count, '명') }}
+  {{ stat('총 지급액', s.cur.pay, s.prv.pay) }}
+  {{ stat('총 공제액', s.cur.ded, s.prv.ded) }}
+  {{ stat('총 실수령액', s.cur.net, s.prv.net) }}
+</div>
+<p>이상·불일치 <b>{{ s.anomaly_total }}건</b> — {{ sev('높음') }} {{ s.severity['높음'] }} · {{ sev('중간') }} {{ s.severity['중간'] }} · {{ sev('낮음') }} {{ s.severity['낮음'] }}
+  &nbsp;/ 처리상태: {% for k, v in s.by_status.items() %}{{ st(k) }} {{ v }} {% endfor %}</p>
+
+<h2>2. 차트</h2>
+<div class="grid g2">
+  <div class="card"><h3>본부별 지급총액</h3>
+    <div class="legend"><span><i style="background:var(--series-prev)"></i>{{ prev.label_kr if prev }}</span><span><i style="background:var(--series-cur)"></i>{{ r.period.label_kr }}</span></div>
+    <div class="chart-box"><canvas id="chDiv"></canvas></div></div>
+  <div class="card"><h3>변동 원인 분포 (건수)</h3><div class="chart-box"><canvas id="chCause"></canvas></div></div>
+</div>
+
+<h2>3. 이상 탐지·교차검증 목록 ({{ anomalies|length }}건)</h2>
+<div class="card">
+<table class="t">
+  <tr><th>심각도</th><th>규칙</th><th>규칙명</th><th>사번</th><th>내용</th><th>처리상태</th><th>처리 의견</th></tr>
+  {% for a in anomalies %}
+  <tr class="{{ 'row-urgent' if a.status == '수정필요' or (a.severity == '높음' and a.status in ('미확인', '확인중')) }}"><td>{{ sev(a.severity) }}</td><td><b>{{ a.rule_code }}</b></td><td class="small">{{ rules[a.rule_code].name }}</td>
+    <td><a href="{{ url_for('inquiry.detail', emp_no=a.emp_no, period=r.period.label) }}">{{ a.emp_no }}</a></td>
+    <td>{{ a.detail }}</td><td>{{ st(a.status) }}</td><td class="small">{{ a.comment or '' }}{% if a.handled_by %}<br><span class="muted">{{ a.handled_by }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">탐지된 이상이 없습니다 ✓</td></tr>{% endfor %}
+</table>
+</div>
+<p class="muted small">※ 개인별 주요 변동과 원인 전체 목록은 엑셀 리포트의 '6.개인별변동원인' 시트에서 확인할 수 있습니다.</p>
+
+<h2>4. 검토 의견 및 승인 이력</h2>
+<div class="card">
+<table class="t"><tr><th>일시</th><th>처리</th><th>처리자</th><th>의견</th></tr>
+  {% for h in hist %}<tr><td>{{ h.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ h.action }}</td><td>{{ h.actor }}</td><td>{{ h.comment or '' }}</td></tr>{% endfor %}
+</table>
+<p style="margin-top:20px">검토자 서명: ______________________</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const S = {{ s|tojson }};
+barCompare("chDiv", S.divisions.map(d => d.name), S.divisions.map(d => d.prv), S.divisions.map(d => d.cur), "{{ prev.label_kr if prev }}", "{{ r.period.label_kr }}");
+const CN = {{ cause_names|tojson }};
+const causes = Object.entries(S.causes);
+barCount("chCause", causes.map(c => CN[c[0]]), causes.map(c => c[1]), causes.map(c => c[0] === "C99" ? "#ec4647" : "#257de0"));
+</script>
+{% endblock %}

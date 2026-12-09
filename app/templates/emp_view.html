@@ -1,0 +1,74 @@
+{% extends "emp_base.html" %}
+{% from "_macros.html" import delta %}
+{% block title %}{{ period.label_kr }} 급여 안내{% endblock %}
+{% block content %}
+{% set snap = d.snap %}{% set ps = d.prev_snap %}
+<div class="card">
+  <div class="muted">{{ emp.name }}님의 {{ period.label_kr }} 실수령액</div>
+  <div class="big">{{ snap.net_pay|num }}원</div>
+  {% if ps %}<div>{{ prev.label_kr }}보다 {{ delta(snap.net_pay - ps.net_pay) }}원</div>{% endif %}
+  <div class="grid g2" style="margin-top:12px;gap:8px">
+    <div class="stat"><div class="label">받은 돈 (지급합계)</div><div style="font-weight:700">{{ snap.total_pay|num }}원</div>
+      {% if ps %}<div class="small">{{ delta(snap.total_pay - ps.total_pay) }}</div>{% endif %}</div>
+    <div class="stat"><div class="label">빠진 돈 (세금·보험료)</div><div style="font-weight:700">{{ snap.total_deduct|num }}원</div>
+      {% if ps %}<div class="small">{{ delta(snap.total_deduct - ps.total_deduct) }}</div>{% endif %}</div>
+  </div>
+</div>
+
+<h2>💡 이번 달 왜 달라졌나요?</h2>
+{% for c in cards %}
+  <div class="cause">{{ c.message }}
+    <div class="amt muted">실수령액 영향 {{ delta(c.amount_effect) }}원</div></div>
+{% else %}
+  <div class="cause">{% if ps %}지난달과 비교해 특별한 변동이 없어요.{% else %}비교할 지난달 급여가 없어요.{% endif %}</div>
+{% endfor %}
+
+<div class="card" style="margin-top:14px">
+  <h2>항목별 설명 <span class="muted small" style="font-weight:400">눌러서 펼쳐 보세요</span></h2>
+  {% for grp, title in [('지급', '받는 항목'), ('차감', '빼는 항목'), ('공제', '세금·4대보험')] %}
+    {% set rows = d.lines|selectattr('category', 'equalto', grp)|list %}
+    {% if rows %}<h3 style="margin-top:12px">{{ title }}</h3>{% endif %}
+    {% for ln in rows %}
+    <details class="item">
+      <summary><span>{{ ln.name }}</span><span><b>{{ ln.cur|num }}원</b> {% if ln.diff %}<span class="small">{{ delta(ln.diff) }}</span>{% endif %}</span></summary>
+      <div class="desc">{{ ln.easy }}<br><span class="small">계산 방법: {{ ln.formula }}</span>
+        {% if ln.prev is not none %}<br><span class="small">지난달 {{ ln.prev|num }}원 → 이번 달 {{ ln.cur|num }}원</span>{% endif %}
+        {% if ln.code == 'FIXED' and d.allowances %}
+          <table class="t" style="margin-top:6px">{% for a in d.allowances %}<tr><td>{{ a.name }}</td><td class="num">{{ a.amount|num }}원</td></tr>{% endfor %}</table>
+        {% endif %}
+      </div>
+    </details>
+    {% endfor %}
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2>최근 실수령액 추이</h2>
+  <div class="legend"><span><i style="background:var(--series-cur)"></i>실수령액</span></div>
+  <div class="chart-box" style="height:200px"><canvas id="chTrend"></canvas></div>
+</div>
+
+<div class="card">
+  <h2>자주 묻는 질문</h2>
+  {% for q, a in faq %}<details class="item"><summary><span>Q. {{ q }}</span><span>＋</span></summary><div class="desc">{{ a }}</div></details>{% endfor %}
+</div>
+
+<div class="card" id="inquiry">
+  <h2>추가 문의하기</h2>
+  <p class="muted small">인재성장팀 급여 담당자가 확인 후 연락드립니다. (이의신청은 명세서 수령 후 5영업일 이내)</p>
+  <form method="post" action="{{ url_for('employee.inquiry', token=token) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="type" style="width:100%;margin-bottom:8px">
+      {% for t in ['급여 감소 사유', '급여 증가 사유', '공제 항목', '수당 누락', '결근·근태', '상여·성과급', '기타'] %}<option>{{ t }}</option>{% endfor %}
+    </select>
+    <textarea name="question" rows="4" required maxlength="2000" placeholder="궁금한 내용을 적어 주세요"></textarea>
+    <button class="btn" style="width:100%;margin-top:8px;padding:10px">문의 보내기</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const T = {{ trend|tojson }};
+lineTrend("chTrend", T.map(t => t.label), T.map(t => t.value), "실수령액");
+</script>
+{% endblock %}

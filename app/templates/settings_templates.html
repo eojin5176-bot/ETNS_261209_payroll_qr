@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}원인·응대 문구{% endblock %}
+{% block content %}
+{% include "_settings_tabs.html" %}
+<div class="alert warn small">문구 안의 <code>{{ '{{ 변수 }}' }}</code>는 자동으로 숫자가 들어가는 자리입니다. 예: <code>{{ '{{ won(diff) }}' }}</code> → "210,000원".
+  사용 가능한 변수: month, prev_h, curr_h, diff, days, dates, amount, prev_amount, prev_days, name, perf_grade, change, items.
+  확인 포인트는 <code>|</code>로 구분합니다.</div>
+{% for t in rows %}
+<div class="card" id="{{ t.cause_code }}">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="cause_code" value="{{ t.cause_code }}">
+    <h3>{{ t.cause_code }} {{ t.name }}</h3>
+    <div class="grid g2">
+      <label class="small">임직원 안내 문구 (QR 화면)<textarea name="employee_msg_tpl" rows="3">{{ t.employee_msg_tpl or '' }}</textarea></label>
+      <label class="small">담당자 응대 스크립트<textarea name="agent_script_tpl" rows="3">{{ t.agent_script_tpl or '' }}</textarea></label>
+      <label class="small">확인 포인트<textarea name="check_points" rows="2">{{ t.check_points or '' }}</textarea></label>
+      <label class="small">후속 조치<textarea name="follow_up" rows="2">{{ t.follow_up or '' }}</textarea></label>
+    </div>
+    <div class="script small" style="margin-top:8px"><b>미리보기(예시값)</b><br>임직원: {{ previews[t.cause_code][0] or '(표시 안 함)' }}<br>담당자: {{ previews[t.cause_code][1] }}</div>
+    <button class="btn sm secondary">저장</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

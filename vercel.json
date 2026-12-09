@@ -1,0 +1,5 @@
+{
+  "functions": { "api/index.py": { "maxDuration": 60, "memory": 1024,
+    "includeFiles": "{app/**,seeds/**,web/**}" } },
+  "rewrites": [ { "source": "/:path*", "destination": "/api/index?__path=/:path*" } ]
+}

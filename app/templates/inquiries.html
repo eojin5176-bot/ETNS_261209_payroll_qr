@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import st %}
+{% block title %}문의 이력·통계{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>문의 이력·통계</h1><div class="muted">담당자 등록 문의와 QR 안내 페이지에서 들어온 문의를 함께 관리합니다.</div></div></div>
+<div class="grid g4">
+  <div class="stat"><div class="label">전체 문의</div><div class="value">{{ stats.total }}</div></div>
+  <div class="stat {{ 'danger' if stats.by_status.get('접수') }}"><div class="label">접수(미답변)</div><div class="value">{{ stats.by_status.get('접수', 0) }}</div></div>
+  <div class="stat"><div class="label">답변완료</div><div class="value">{{ stats.by_status.get('답변완료', 0) }}</div></div>
+  <div class="stat {{ 'danger' if stats.by_status.get('정정필요') }}"><div class="label">정정필요</div><div class="value">{{ stats.by_status.get('정정필요', 0) }}</div></div>
+</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h3>유형별 문의 건수</h3><div class="chart-box" style="height:220px"><canvas id="chType"></canvas></div></div>
+  <div class="card"><h3>월별 문의 건수</h3><div class="chart-box" style="height:220px"><canvas id="chMonth"></canvas></div></div>
+</div>
+<div class="card">
+  <form method="get" class="filters"><select name="status" onchange="this.form.submit()"><option value="">상태 전체</option>
+    {% for s in ['접수','답변완료','정정필요'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></form>
+  <table class="t"><tr><th>#</th><th>일시</th><th>임직원</th><th>대상월</th><th>채널</th><th>유형</th><th>문의</th><th>답변 / 처리</th></tr>
+    {% for i in rows %}{% set e = emps.get(i.emp_no) %}
+    <tr class="{{ 'row-urgent' if i.status == '정정필요' else ('row-warn' if i.status == '접수') }}"><td>{{ i.id }}</td><td class="small nowrap">{{ i.created_at.strftime('%m-%d %H:%M') }}</td>
+      <td class="nowrap"><a href="{{ url_for('inquiry.detail', emp_no=i.emp_no, period=pmap[i.period_id].label if i.period_id in pmap else none) }}">{{ e.name if e }}</a><br><span class="small muted">{{ i.emp_no }}</span></td>
+      <td class="small">{{ pmap[i.period_id].label if i.period_id in pmap }}</td><td>{{ i.channel }}</td><td class="small">{{ i.type }}</td>
+      <td class="small" style="max-width:260px">{{ i.question }}</td>
+      <td style="min-width:300px">
+        <form method="post" action="{{ url_for('inquiry.update', iid=i.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <textarea name="answer" rows="2">{{ i.answer or '' }}</textarea>
+          <div class="filters" style="margin:4px 0 0"><select name="status">{% for s in ['접수','답변완료','정정필요'] %}<option {{ 'selected' if i.status == s }}>{{ s }}</option>{% endfor %}</select>
+            <button class="btn sm secondary">저장</button> {{ st(i.status) }} <span class="small muted">{{ i.agent_name or '' }}</span></div>
+        </form></td></tr>
+    {% else %}<tr><td colspan="8" class="empty">문의 이력이 없습니다</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const ST = {{ stats|tojson }};
+const ty = Object.entries(ST.by_type); barCount("chType", ty.map(t => t[0]), ty.map(t => t[1]));
+const mo = Object.entries(ST.by_month); barCount("chMonth", mo.map(t => t[0]), mo.map(t => t[1]), "#6a4ce2");
+</script>
+{% endblock %}

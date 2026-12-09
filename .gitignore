@@ -1,0 +1,13 @@
+.env
+instance/
+backup/
+output/
+__pycache__/
+*.pyc
+.pytest_cache/
+웹배포_로그인정보.txt
+.vercel/
+.vercel
+.env*
+!.env.example
+web/*.db

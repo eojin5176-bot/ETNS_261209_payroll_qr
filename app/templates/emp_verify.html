@@ -1,0 +1,18 @@
+{% extends "emp_base.html" %}
+{% block title %}본인 확인{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>본인 확인</h2>
+  {% if locked %}
+    <div class="alert">입력을 여러 번 틀려 잠시 잠겼습니다.<br>{{ locked_until.strftime('%H:%M') }} 이후에 다시 시도해 주세요.</div>
+  {% else %}
+    <p class="muted">급여 정보 보호를 위해 <b>생년월일 6자리</b>를 입력해 주세요.<br>예) 1990년 3월 5일 → 900305</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="password" name="birth6" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autofocus
+             placeholder="YYMMDD" style="width:100%;font-size:22px;letter-spacing:6px;text-align:center;padding:10px">
+      <button class="btn" style="width:100%;margin-top:12px;padding:12px;font-size:15px">확인</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

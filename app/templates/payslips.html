@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>{{ period.label_kr }} 급여명세서</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; margin: 0; background: #eee; font-size: 12px; color: #1d1d27; }
+  .bar { background: #f07a1f; color: #fff; padding: 10px 20px; position: sticky; top: 0; }
+  .bar button { margin-left: 10px; padding: 5px 12px; }
+  .slip { background: #fff; width: 190mm; margin: 12px auto; padding: 12mm 12mm 10mm; box-sizing: border-box; page-break-after: always; }
+  h1 { font-size: 18px; margin: 0; color: #e5671b; }
+  .head { display: flex; justify-content: space-between; border-bottom: 2px solid #e5671b; padding-bottom: 6px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border: 1px solid #ccc; padding: 4px 6px; }
+  th { background: #ffe9d6; }
+  .num { text-align: right; }
+  .cols { display: flex; gap: 10px; }
+  .cols > div { flex: 1; }
+  .qr { display: flex; gap: 12px; align-items: center; border: 1px dashed #e5671b; padding: 8px 10px; margin-top: 10px; border-radius: 6px; }
+  .qr img { width: 110px; height: auto; }
+  .issuer { display: flex; align-items: center; gap: 6px; justify-content: flex-end; color: #85705f; font-size: 11px; margin-top: 6px; }
+  .issuer img { width: 16px; height: 16px; }
+  @media print { body { background: #fff; } .bar { display: none; } .slip { margin: 0; } }
+</style></head>
+<body>
+<div class="bar">{{ period.label_kr }} 급여명세서 {{ slips|length }}매 <button onclick="window.print()">인쇄 / PDF 저장</button></div>
+{% for s in slips %}{% set d = s.detail %}{% set e = s.emp %}
+<div class="slip">
+  <div class="head"><div><h1>{{ period.label_kr }} 급여명세서</h1><div>{{ s.client or (brand.client if brand else '') }}</div></div>
+    <div style="text-align:right">{{ e.emp_no }} · <b>{{ e.name }}</b><br>{{ e.division }} {{ e.team }} · {{ e.grade }}{% if e.position and e.position != '팀원' %}/{{ e.position }}{% endif %}</div></div>
+  <div class="cols">
+    <div><table><tr><th>지급 항목</th><th>금액(원)</th></tr>
+      {% for ln in d.lines if ln.category in ('지급', '차감') %}<tr><td>{{ ln.name }}{% if ln.category == '차감' %} (−){% endif %}</td><td class="num">{{ ln.cur|num }}</td></tr>{% endfor %}
+    </table></div>
+    <div><table><tr><th>공제 항목</th><th>금액(원)</th></tr>
+      {% for ln in d.lines if ln.category == '공제' %}<tr><td>{{ ln.name }}</td><td class="num">{{ ln.cur|num }}</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <table style="margin-top:8px"><tr><th>지급합계</th><td class="num">{{ d.snap.total_pay|num }}</td><th>공제합계</th><td class="num">{{ d.snap.total_deduct|num }}</td>
+    <th>실수령액</th><td class="num"><b>{{ d.snap.net_pay|num }}</b></td></tr></table>
+  <div class="qr"><img src="data:image/png;base64,{{ s.qr }}" alt="급여 안내 QR">
+    <div><b>📱 이번 달 급여가 왜 달라졌는지 궁금하세요?</b><br>휴대폰 카메라로 QR을 찍고 생년월일 6자리를 입력하면<br>
+      항목별 의미와 지난달 대비 변동 사유를 쉽게 확인할 수 있습니다.<br><span style="color:#888">QR은 본인 전용입니다. 다른 사람과 공유하지 마세요.</span></div></div>
+  <div class="issuer">{% if logo_b64 %}<img src="data:image/png;base64,{{ logo_b64 }}" alt="{{ brand.company if brand else 'Etners' }}" style="{{ 'width:auto;height:13px' if logo_wide }}">{% endif %}{% if not logo_wide %}{{ brand.company if brand else 'Etners' }} {% endif %}급여 서비스 발행</div>
+</div>
+{% else %}<div class="slip">발행된 QR이 없습니다.</div>{% endfor %}
+</body></html>

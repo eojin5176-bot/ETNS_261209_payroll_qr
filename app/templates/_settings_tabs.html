@@ -1,0 +1,7 @@
+<div class="page-head"><div><h1>규칙·문구 설정</h1><div class="muted">변경 내용은 다음 '비교·검수 실행'부터 반영됩니다.</div></div></div>
+<div class="tabs">
+  <a href="{{ url_for('settings.rules') }}" class="{{ 'active' if tab == 'rules' }}">탐지 규칙</a>
+  <a href="{{ url_for('settings.items') }}" class="{{ 'active' if tab == 'items' }}">급여 항목 설명</a>
+  <a href="{{ url_for('settings.templates') }}" class="{{ 'active' if tab == 'templates' }}">원인·응대 문구</a>
+  <a href="{{ url_for('settings.clients') }}" class="{{ 'active' if tab == 'clients' }}">고객사·담당자</a>
+</div>

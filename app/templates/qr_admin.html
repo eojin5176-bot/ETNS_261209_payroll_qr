@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import st %}
+{% block title %}급여명세서·QR 송부{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>급여명세서·QR 송부</h1>
+  <div class="muted">검수 리포트가 확정된 달만 발행할 수 있습니다. 임직원은 QR을 찍고 생년월일 6자리를 입력하면 본인 급여 안내를 볼 수 있습니다.</div></div></div>
+
+{% set target = 'index' %}{% set period = none %}{% include "_client_bar.html" %}
+
+{% if cur %}<h2 style="margin:6px 0 12px">📂 {{ cur.name }} · 월별 명세서·QR 송부</h2>{% endif %}
+<div class="alert warn">QR 주소: <code>{{ base_url }}/p/…</code> — 휴대폰에서 열리게 하려면 <b>.env</b>의 <code>QR_BASE_URL</code>을 이 PC의 사내 IP로 바꾸고
+  <code>python run.py --host 0.0.0.0</code>으로 실행하세요. (127.0.0.1은 이 PC에서만 열립니다)</div>
+
+<div class="card">
+  <table class="t">
+    <tr><th>급여 월</th><th>상태</th><th>확정 리포트</th><th class="num">대상 인원</th><th class="num">유효 QR</th><th class="num">메일 발송</th><th></th></tr>
+    {% for row in rows|reverse %}
+    <tr><td>{{ row.period.label_kr }}</td><td>{{ st(row.period.status) }}</td>
+      <td>{% if row.report %}<a href="{{ url_for('reports.view', rid=row.report.id) }}">v{{ row.report.version }}</a>{% else %}<span class="muted">없음</span>{% endif %}</td>
+      <td class="num">{{ row.payees }}</td><td class="num">{{ row.active }}</td>
+      <td class="num">{% if row.sent %}{{ row.sent }}{% if row.sent >= row.payees %} ✅{% endif %}{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td class="nowrap">
+        {% if row.report %}
+        <form method="post" action="{{ url_for('qr.issue') }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="period" value="{{ row.period.label }}">
+          <button class="btn sm secondary">{{ '추가 발행' if row.active else 'QR 일괄 발행' }}</button></form>
+        <a class="btn sm" href="{{ url_for('qr.mail', label=row.period.label) }}">📧 명세서·QR 메일 송부</a>
+        {% if row.active %}
+          <a class="btn sm secondary" href="{{ url_for('qr.index', period=row.period.label) }}">목록</a>
+          <a class="btn sm secondary" href="{{ url_for('qr.payslips', label=row.period.label) }}" target="_blank">명세서 인쇄</a>
+          <a class="btn sm secondary" href="{{ url_for('qr.download_zip', label=row.period.label) }}">QR 이미지 ZIP</a>
+        {% endif %}
+        {% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="7" class="muted">이 기업의 급여 데이터가 없습니다. '데이터 업로드'에서 먼저 올려 주세요.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if sel %}
+<div class="card">
+  <h2>{{ sel.label_kr }} QR 목록 ({{ tokens|length }}건)</h2>
+  <table class="t">
+    <tr><th>사번</th><th>성명</th><th>부서</th><th>유효기간</th><th>상태</th><th></th></tr>
+    {% for t, e in tokens %}
+    <tr><td>{{ t.emp_no }}</td><td>{{ e.name if e }}</td><td class="small">{{ e.division if e }} {{ e.team if e }}</td>
+      <td class="small">{{ t.expires_at.strftime('%Y-%m-%d') }}</td>
+      <td>{% if t.revoked %}<span class="badge st-반려">폐기</span>{% elif t.expires_at < now %}<span class="badge st-작성">만료</span>
+          {% elif t.locked_until and t.locked_until > now %}<span class="badge st-수정필요">잠김</span>{% else %}<span class="badge st-확정">유효</span>{% endif %}</td>
+      <td class="nowrap">{% if not t.revoked and t.expires_at > now %}
+        <a class="btn sm secondary" href="{{ url_for('qr.payslips', label=sel.label, emp=t.emp_no) }}" target="_blank">명세서</a>
+        <form method="post" action="{{ url_for('qr.revoke', token=t.token) }}" class="inline" onsubmit="return confirm('이 QR을 폐기할까요? 폐기하면 해당 QR로는 더 이상 열람할 수 없습니다.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm danger">폐기</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

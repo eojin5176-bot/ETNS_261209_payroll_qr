@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, st, sev %}
+{% block title %}대시보드{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>대시보드</h1><div class="muted">오늘 처리해야 할 일과 최근 급여 월 요약</div></div>
+</div>
+
+{% if urgent %}
+<div class="urgent">
+  <div class="urgent-head"><span>🚨 긴급 처리 필요 {{ urgent|length }}건</span><small>위에서부터 먼저 처리하세요</small></div>
+  <ul class="urgent-list">
+    {% for u in urgent|sort(attribute='level', reverse=false) %}
+    <li><span class="cnt {{ 'warn' if u.level == 'warn' }}">{{ u.count }}</span>
+      <span class="what">{% if u.level == 'high' %}<span class="badge sev-높음">긴급</span>{% else %}<span class="badge sev-중간">처리 대기</span>{% endif %}
+        <b>{{ u.title }}</b><small>{{ u.desc }}</small></span>
+      <a class="btn sm {{ 'danger' if u.level == 'high' else 'secondary' }}" href="{{ u.link }}">바로 처리 →</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% elif periods %}
+<div class="all-clear">✅ 지금 긴급하게 처리할 항목이 없습니다.</div>
+{% endif %}
+{% if policy_alerts %}
+<div class="card dash-policy">
+  <div class="page-head" style="margin:0 0 6px"><h3 style="margin:0">📢 세법·정책 변경 — 지금 챙길 것 {{ policy_alerts|length }}건</h3>
+    <a class="btn secondary sm" href="{{ url_for('policy.index') }}">자세히 · 영향 보기</a></div>
+  <ul>
+    {% for a in policy_alerts[:4] %}{% set p = a.p %}
+    <li><span class="pc-cat">{{ p.category }}</span>
+      {% if a.state == '예정' %}<span class="pc-when soon">D-{{ a.days }}</span>{% else %}<span class="pc-when now">시행 중</span>{% endif %}
+      <a href="{{ url_for('policy.index') }}#p{{ p.id }}"><b>{{ p.title }}</b></a>
+      <span class="muted small">{{ p.before }} → <b>{{ p.after }}</b></span>{% if not a.read %} <span class="pill">새 알림</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if not periods %}
+  <div class="card">
+    <h2>시작하기</h2>
+    <p>아직 적재된 급여 데이터가 없습니다. 아래 순서로 진행해 주세요.</p>
+    <ol>
+      <li><b>데이터 업로드</b> — 급여·인사·근태 엑셀을 올립니다 (실습 데이터 일괄 적재 버튼 제공)</li>
+      <li><b>비교·이상 탐지</b> — 당월/전월을 골라 검수를 실행합니다</li>
+      <li><b>검수 리포트</b> — 리포트를 만들고 검토자 승인을 받습니다</li>
+      <li><b>QR 발행</b> — 확정된 달의 급여명세서에 QR을 붙여 배포합니다</li>
+    </ol>
+    {% if current_user.role == 'ADMIN' %}<a class="btn" href="{{ url_for('upload.index') }}">데이터 업로드로 이동</a>{% endif %}
+  </div>
+{% elif data %}
+  {% set p = data.period %}
+  <div class="card">
+    <div class="page-head" style="margin-bottom:10px">
+      <h2 style="margin:0">{{ cur.name ~ ' · ' if cur }}{{ p.label_kr }} 급여 {{ st('확정' if data.confirmed else p.status) }}</h2>
+      {% if current_user.role in ('ADMIN','REVIEWER') %}<a class="btn secondary sm" href="{{ url_for('analysis.view', label=p.label) }}">상세 분석 보기</a>{% endif %}
+    </div>
+    {% if data.summary %}
+      {% set s = data.summary %}
+      <div class="grid g4">
+        {{ stat('대상 인원', s.cur.count, s.prv.count, '명') }}
+        {{ stat('총 지급액', s.cur.pay, s.prv.pay) }}
+        {{ stat('총 공제액', s.cur.ded, s.prv.ded) }}
+        <div class="stat {{ 'danger' if s.severity['높음'] }}"><div class="label">이상·불일치 건수 <span class="tip" data-tip="중복·누락·이상 금액 탐지와 근태·인사 교차검증 불일치를 합친 건수입니다.">?</span></div>
+          <div class="value">{{ s.anomaly_total }}<small style="font-size:13px;font-weight:400"> 건</small></div>
+          <div class="delta">{{ sev('높음') }} {{ s.severity['높음'] }} &nbsp;{{ sev('중간') }} {{ s.severity['중간'] }} &nbsp;{{ sev('낮음') }} {{ s.severity['낮음'] }}</div></div>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">비교 기준: {{ data.run.prev_period.label_kr }} · 분석 {{ data.run.run_at.strftime('%Y-%m-%d %H:%M') }} ({{ data.run.elapsed_sec }}초)
+        · 원인 미상 직원 {{ s.c99_emps }}명</p>
+    {% else %}
+      <div class="alert warn">아직 이 달의 비교·검수를 실행하지 않았습니다.
+        {% if current_user.role == 'ADMIN' %}<a href="{{ url_for('analysis.view', label=p.label) }}">지금 실행하기 →</a>{% endif %}</div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="grid g3">
+  <div class="card">
+    <h3>최근 검수 리포트</h3>
+    {% for r in reports %}
+      <div style="display:flex;justify-content:space-between;padding:4px 0"><a href="{{ url_for('reports.view', rid=r.id) }}">{{ r.period.label_kr }} v{{ r.version }}</a>{{ st(r.status) }}</div>
+    {% else %}<div class="empty">아직 없습니다</div>{% endfor %}
+  </div>
+  <div class="card">
+    <h3>최근 문의 <span class="muted small">(전체 {{ stats.total }}건)</span></h3>
+    {% for i in inquiries %}
+      <div style="display:flex;justify-content:space-between;padding:4px 0"><a href="{{ url_for('inquiry.detail', emp_no=i.emp_no) }}">{{ i.emp_no }} · {{ i.type }}</a>{{ st(i.status) }}</div>
+    {% else %}<div class="empty">아직 없습니다</div>{% endfor %}
+  </div>
+  <div class="card">
+    <h3>최근 업로드</h3>
+    {% for u in uploads %}
+      <div class="small" style="padding:3px 0">{{ u.uploaded_at.strftime('%m-%d %H:%M') }} · {{ u.file_name }} <span class="muted">({{ u.row_count|num }}행)</span></div>
+    {% else %}<div class="empty">아직 없습니다</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

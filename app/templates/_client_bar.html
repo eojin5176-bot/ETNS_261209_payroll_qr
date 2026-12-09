@@ -1,0 +1,25 @@
+{# 담당 기업 선택 카드 — target: 'index' 또는 'mail' #}
+<div class="client-bar">
+  <div class="client-bar-head">
+    <b>🏢 내 담당 기업</b> <span class="muted small">기업을 누르면 그 기업 직원만 보입니다 ({{ cards|length }}곳)</span>
+    {% if current_user.role == 'ADMIN' %}<a class="small" href="{{ url_for('settings.clients') }}" style="margin-left:auto">＋ 고객사·담당자 관리</a>{% endif %}
+  </div>
+  <div class="client-cards">
+    {% for c in cards %}
+    {% set href = url_for('qr.mail', label=period.label, client=c.client.code) if target == 'mail' else url_for('qr.index', client=c.client.code) %}
+    <a class="client-card {{ 'on' if cur and c.client.code == cur.code }}" href="{{ href }}">
+      <div class="cc-name">{{ c.client.name }}{% if cur and c.client.code == cur.code %}<span class="cc-sel">선택됨</span>{% endif %}</div>
+      <div class="cc-meta">직원 {{ c.emps }}명{% if c.last %} · 최근 확정 {{ c.last.label_kr }}{% else %} · 확정된 급여 없음{% endif %}</div>
+      {% if c.last and c.payees %}
+        {% set pct = (100 * c.sent / c.payees)|round|int %}
+        <div class="cc-bar"><span style="width:{{ pct }}%"></span></div>
+        <div class="cc-meta">명세서 메일 {{ c.sent }} / {{ c.payees }}명 발송 {% if c.sent >= c.payees %}✅{% elif c.sent == 0 %}<b style="color:var(--sev-high)">· 미발송</b>{% endif %}</div>
+      {% elif not c.emps %}
+        <div class="cc-meta muted">아직 직원 데이터가 없습니다 — 데이터 업로드 필요</div>
+      {% endif %}
+    </a>
+    {% else %}
+    <div class="muted">담당 기업이 없습니다. 관리자에게 고객사 배정을 요청하세요.</div>
+    {% endfor %}
+  </div>
+</div>

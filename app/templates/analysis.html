@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, sev, st, delta, pager %}
+{% block title %}비교·이상 탐지 {{ period.label }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>급여 비교·이상 탐지 <span class="muted" style="font-weight:400">{{ cur.name ~ ' · ' if cur }}{{ period.label_kr }}</span> {{ st(pstatus) }}</h1>
+    <div class="muted">전월과 당월 급여를 항목별로 비교하고, 중복·누락·이상 금액과 근태·인사 불일치를 찾습니다.</div></div>
+  <div class="no-print">
+    <form method="get" class="inline" onchange="location.href='{{ url_for('analysis.view', label='__') }}'.replace('__', this.p.value)">
+      <select name="p">{% for p in periods %}<option value="{{ p.label }}" {{ 'selected' if p.id == period.id }}>{{ p.label_kr }}</option>{% endfor %}</select>
+    </form>
+    {% if run %}<a class="btn secondary sm" href="{{ url_for('analysis.export', label=period.label) }}">엑셀 다운로드</a>{% endif %}
+  </div>
+</div>
+
+{% if current_user.role == 'ADMIN' and not locked %}
+<div class="card no-print">
+  <form method="post" action="{{ url_for('analysis.run') }}" class="filters" style="margin:0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <b>검수 실행</b>
+    당월 <select name="period">{% for p in periods %}<option value="{{ p.label }}" {{ 'selected' if p.id == period.id }}>{{ p.label_kr }}</option>{% endfor %}</select>
+    전월(비교 기준) <select name="prev">{% for p in periods %}<option value="{{ p.label }}" {{ 'selected' if prev and p.id == prev.id }}>{{ p.label_kr }}</option>{% endfor %}</select>
+    <button class="btn">{{ '다시 실행' if run else '비교·검수 실행' }}</button>
+    <span class="muted small">처리 상태(정상/수정필요)와 의견은 다시 실행해도 유지됩니다.</span>
+  </form>
+</div>
+{% endif %}
+
+{% if not run %}
+  <div class="card empty">이 달은 아직 비교·검수를 실행하지 않았습니다.</div>
+{% else %}
+{% set s = summary %}
+{% set open_high = s.by_status.get('미확인', 0) %}
+{% if s.severity['높음'] and not locked %}
+<div class="alert"><b>🚨 심각도 '높음' {{ s.severity['높음'] }}건</b>이 있습니다. 급여 지급 전에 아래 목록에서 빨간 줄부터 확인하고 '정상' 또는 '수정필요'로 처리해 주세요.
+  <a href="?tab=anomalies&severity=높음">높음만 보기 →</a></div>
+{% endif %}
+<p class="muted small">비교 기준: <b>{{ run.prev_period.label_kr }}</b> → <b>{{ period.label_kr }}</b> · 실행 {{ run.run_at.strftime('%Y-%m-%d %H:%M') }} ({{ run.run_by }}, {{ run.elapsed_sec }}초)</p>
+<div class="rate-note"><b>📏 {{ period.label_kr }} 4대보험 검수 요율</b> {{ rates_txt }}
+  <span class="muted small">— {% if rates.used %}반영된 변경: {% for p in rates.used %}<a href="{{ url_for('policy.index', show='all') }}#p{{ p.id }}">{{ p.title }}</a>{{ ', ' if not loop.last }}{% endfor %}{% else %}{{ '실습 데이터(2025년)를 만들 때 쓴 기본 요율' if period.year < 2026 else '기본 요율' }}{% endif %}
+  · 요율이 바뀌면 <a href="{{ url_for('policy.index') }}">세법·정책 변경</a>에 등록하세요. 검수(A03·A04)가 급여 월에 맞춰 자동으로 바뀝니다.</span></div>
+<div class="grid g4">
+  {{ stat('대상 인원', s.cur.count, s.prv.count, '명') }}
+  {{ stat('총 지급액', s.cur.pay, s.prv.pay) }}
+  {{ stat('총 공제액', s.cur.ded, s.prv.ded) }}
+  {{ stat('총 실수령액', s.cur.net, s.prv.net) }}
+</div>
+<div class="grid g4" style="margin-top:16px">
+  <div class="stat {{ 'danger' if s.severity['높음'] }}"><div class="label">{{ sev('높음') }} 심각도 높음</div><div class="value">{{ s.severity['높음'] }}<small style="font-size:13px;font-weight:400"> 건</small></div></div>
+  <div class="stat"><div class="label">{{ sev('중간') }} 심각도 중간</div><div class="value">{{ s.severity['중간'] }}<small style="font-size:13px;font-weight:400"> 건</small></div></div>
+  <div class="stat"><div class="label">{{ sev('낮음') }} 심각도 낮음</div><div class="value">{{ s.severity['낮음'] }}<small style="font-size:13px;font-weight:400"> 건</small></div></div>
+  <div class="stat {{ 'danger' if s.c99_emps }}"><div class="label">원인 미상 직원 <span class="tip" data-tip="변동이 있지만 초과근무·결근·상여 등 어떤 원인으로도 설명되지 않는 직원 수입니다. 리포트 맨 위에 표시됩니다.">?</span></div>
+    <div class="value">{{ s.c99_emps }}<small style="font-size:13px;font-weight:400"> 명</small></div></div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h3>본부별 지급총액 — 전월 vs 당월</h3>
+    <div class="legend"><span><i style="background:var(--series-prev)"></i>{{ run.prev_period.label_kr }}</span><span><i style="background:var(--series-cur)"></i>{{ period.label_kr }}</span></div>
+    <div class="chart-box"><canvas id="chDiv"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>항목별 증감액 (전사 합계)</h3>
+    <div class="legend"><span><i style="background:var(--up)"></i>증가</span><span><i style="background:var(--down)"></i>감소</span></div>
+    <div class="chart-box"><canvas id="chItem"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>규칙별 이상·불일치 건수</h3>
+    <div class="chart-box" style="height:220px"><canvas id="chRule"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>변동 원인 분포 (건수)</h3>
+    <div class="chart-box" style="height:220px"><canvas id="chCause"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  {% set base_args = 'tab=' ~ tab %}
+  <div class="tabs">
+    <a href="?tab=anomalies" class="{{ 'active' if tab == 'anomalies' }}">이상 탐지 (중복·누락·이상 금액)</a>
+    <a href="?tab=crosscheck" class="{{ 'active' if tab == 'crosscheck' }}">근태·인사 교차검증</a>
+    <a href="?tab=causes" class="{{ 'active' if tab == 'causes' }}">변동 원인</a>
+    <a href="?tab=variances" class="{{ 'active' if tab == 'variances' }}">항목별 변동</a>
+  </div>
+
+  <form method="get" class="filters">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% if tab in ('anomalies', 'crosscheck') %}
+      <select name="severity"><option value="">심각도 전체</option>{% for v in ['높음','중간','낮음'] %}<option {{ 'selected' if f.severity == v }}>{{ v }}</option>{% endfor %}</select>
+      <select name="rule"><option value="">규칙 전체</option>
+        {% for code, r in rules.items() if (r.category == '교차검증') == (tab == 'crosscheck') %}<option value="{{ code }}" {{ 'selected' if f.rule == code }}>{{ code }} {{ r.name[:24] }}</option>{% endfor %}</select>
+      <select name="status"><option value="">처리상태 전체</option>{% for v in ['미확인','확인중','정상','수정필요'] %}<option {{ 'selected' if f.status == v }}>{{ v }}</option>{% endfor %}</select>
+    {% elif tab == 'variances' %}
+      <select name="rule"><option value="">항목 전체</option>{% for code, it in items.items() if it.category != '고정세부' %}<option value="{{ code }}" {{ 'selected' if f.rule == code }}>{{ it.name }}</option>{% endfor %}</select>
+      <label class="small"><input type="checkbox" name="all" value="1" {{ 'checked' if request.args.get('all') }}> 작은 변동도 보기</label>
+    {% else %}
+      <select name="cause"><option value="">원인 전체</option>{% for c, n in cause_names.items() %}<option value="{{ c }}" {{ 'selected' if f.cause == c }}>{{ c }} {{ n }}</option>{% endfor %}</select>
+    {% endif %}
+    <select name="division"><option value="">본부 전체</option>{% for d in divisions %}<option {{ 'selected' if f.division == d }}>{{ d }}</option>{% endfor %}</select>
+    <select name="grade"><option value="">직급 전체</option>{% for g in grades %}<option {{ 'selected' if f.grade == g }}>{{ g }}</option>{% endfor %}</select>
+    <input type="text" name="q" value="{{ f.q }}" placeholder="이름 또는 사번">
+    <button class="btn sm">조회</button>
+    <span class="muted small">{{ total|num }}건</span>
+  </form>
+
+  {% if tab in ('anomalies', 'crosscheck') %}
+  <table class="t">
+    <tr><th>심각도</th><th>규칙</th><th>사번</th><th>성명</th><th>본부/직급</th><th>내용</th><th>처리</th></tr>
+    {% for a in rows %}{% set m = meta.get(a.emp_no) %}
+    <tr class="{{ 'row-urgent' if a.status == '수정필요' or (a.severity == '높음' and a.status in ('미확인', '확인중')) else ('row-warn' if a.severity == '중간' and a.status == '미확인') }}">
+      <td>{{ sev(a.severity) }}</td>
+      <td class="nowrap"><b>{{ a.rule_code }}</b> <span class="tip" data-tip="{{ rules[a.rule_code].name }}">?</span><div class="muted small">{{ a.category }}</div></td>
+      <td class="nowrap"><a href="{{ url_for('inquiry.detail', emp_no=a.emp_no, period=period.label) }}">{{ a.emp_no }}</a></td>
+      <td class="nowrap">{{ m.name if m else '-' }}</td>
+      <td class="small nowrap">{{ m.division if m else '' }}<br>{{ m.grade if m else '' }}</td>
+      <td style="min-width:220px">{{ a.detail }}{% if a.comment %}<div class="muted small">💬 {{ a.comment }} — {{ a.handled_by }}</div>{% endif %}</td>
+      <td style="width:170px">
+        {% if not locked %}
+        <form method="post" action="{{ url_for('analysis.update_anomaly', aid=a.id) }}" class="filters" style="margin:0;gap:4px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="status">{% for v in ['미확인','확인중','정상','수정필요'] %}<option {{ 'selected' if a.status == v }}>{{ v }}</option>{% endfor %}</select>
+          <button class="btn sm secondary">저장</button>
+          <input type="text" name="comment" placeholder="의견/사유 ('정상'은 필수)" style="width:100%">
+        </form>
+        {% else %}{{ st(a.status) }}{% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="empty">조건에 맞는 건이 없습니다 ✓</td></tr>{% endfor %}
+  </table>
+  {% elif tab == 'variances' %}
+  <table class="t">
+    <tr><th>사번</th><th>성명</th><th>본부</th><th>항목</th><th class="num">전월</th><th class="num">당월</th><th class="num">증감액</th><th class="num">증감률</th><th>구분</th></tr>
+    {% for v in rows %}{% set m = meta.get(v.emp_no) %}
+    <tr><td><a href="{{ url_for('inquiry.detail', emp_no=v.emp_no, period=period.label) }}">{{ v.emp_no }}</a></td><td>{{ m.name if m }}</td><td class="small">{{ m.division if m }}</td>
+      <td>{{ items[v.item_code].name }}</td><td class="num">{{ v.prev_amount|num }}</td><td class="num">{{ v.curr_amount|num }}</td>
+      <td class="num">{{ delta(v.diff) }}</td><td class="num">{{ v.diff_rate|pct }}</td><td>{{ v.tag }}</td></tr>
+    {% else %}<tr><td colspan="9" class="empty">조건에 맞는 변동이 없습니다</td></tr>{% endfor %}
+  </table>
+  {% else %}
+  <table class="t">
+    <tr><th>사번</th><th>성명</th><th>원인</th><th class="num">실수령 영향</th><th>설명 (임직원 안내 문구)</th></tr>
+    {% for c in rows %}{% set m = meta.get(c.emp_no) %}
+    <tr {% if c.cause_code == 'C99' %}style="background:var(--sev-high-bg)"{% endif %}>
+      <td><a href="{{ url_for('inquiry.detail', emp_no=c.emp_no, period=period.label) }}">{{ c.emp_no }}</a></td><td>{{ m.name if m }}</td>
+      <td class="nowrap"><b>{{ c.cause_code }}</b> {{ cause_names.get(c.cause_code) }}</td>
+      <td class="num">{{ delta(c.amount_effect) }}</td>
+      <td>{{ c.message or (c.evidence|fromjson).get('agent_script', '') }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">조건에 맞는 원인이 없습니다</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+  {{ pager(page, pages, qs) }}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if run %}
+<script>
+const S = {{ summary|tojson }};
+barCompare("chDiv", S.divisions.map(d => d.name), S.divisions.map(d => d.prv), S.divisions.map(d => d.cur), "{{ run.prev_period.label_kr }}", "{{ period.label_kr }}");
+const ITEMS = {{ items_js|tojson }};
+const itemRows = Object.entries(S.item_diff).filter(([k, v]) => ITEMS[k] && v !== 0).sort((a, b) => ITEMS[a[0]].o - ITEMS[b[0]].o);
+barDiverging("chItem", itemRows.map(([k]) => ITEMS[k].n), itemRows.map(([, v]) => v));
+const rules = Object.entries(S.by_rule);
+barCount("chRule", rules.map(r => r[0]), rules.map(r => r[1]), "#6a4ce2");
+const CN = {{ cause_names|tojson }};
+const causes = Object.entries(S.causes);
+barCount("chCause", causes.map(c => CN[c[0]]), causes.map(c => c[1]), causes.map(c => c[0] === "C99" ? "#ec4647" : "#257de0"));
+</script>
+{% endif %}
+{% endblock %}

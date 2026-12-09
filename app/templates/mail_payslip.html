@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#fff5eb;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#2a1d14;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff5eb;padding:20px 0;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+  <tr><td style="background:#ffffff;padding:16px 26px 12px;border-bottom:1px solid #f5dcc4;">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      {% if logo_b64 %}<td style="padding-right:8px;"><img src="data:image/png;base64,{{ logo_b64 }}" {% if logo_wide %}height="26"{% else %}width="26" height="26"{% endif %} alt="{{ company }}" style="display:block;"></td>{% endif %}
+      {% if not logo_wide %}<td style="font-size:19px;font-weight:bold;color:#e5671b;">etners</td>{% endif %}
+      <td style="font-size:12.5px;color:#9a7a60;padding-left:6px;">급여 서비스</td></tr></table>
+  </td></tr>
+  <tr><td style="background:#f07a1f;color:#ffffff;padding:16px 26px;">
+    <div style="font-size:13px;opacity:.95;">{{ client }}</div>
+    <div style="font-size:21px;font-weight:bold;margin-top:2px;">{{ period.label_kr }} 급여명세서</div>
+  </td></tr>
+
+  <tr><td style="padding:22px 26px 6px;font-size:15px;line-height:1.7;">
+    <b>{{ emp.name }}</b>님, 안녕하세요.<br>
+    {{ period.label_kr }} 급여명세서를 보내드립니다. 이번 달도 수고 많으셨습니다.
+  </td></tr>
+
+  <tr><td style="padding:10px 26px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff6ee;border:1px solid #f6d3b0;border-radius:10px;">
+      <tr>
+        <td style="padding:14px 16px;font-size:13px;color:#6a5444;">지급합계<br><b style="font-size:16px;color:#2a1d14;">{{ snap.total_pay|num }}원</b></td>
+        <td style="padding:14px 16px;font-size:13px;color:#6a5444;">공제합계<br><b style="font-size:16px;color:#2a1d14;">{{ snap.total_deduct|num }}원</b></td>
+        <td style="padding:14px 16px;font-size:13px;color:#6a5444;">실수령액<br><b style="font-size:20px;color:#8f400b;">{{ snap.net_pay|num }}원</b>
+          {% if diff is not none and diff != 0 %}<br><span style="font-size:12px;color:{{ '#1b6b2a' if diff > 0 else '#b71c1c' }};">전월 대비 {{ '▲' if diff > 0 else '▼' }} {{ diff|abs|num }}원</span>{% endif %}</td>
+      </tr>
+    </table>
+  </td></tr>
+
+  {% if causes %}
+  <tr><td style="padding:8px 26px;">
+    <div style="font-size:15px;font-weight:bold;margin-bottom:6px;">💡 지난달과 달라진 이유</div>
+    {% for c in causes %}<div style="font-size:14px;line-height:1.6;padding:7px 12px;margin-bottom:5px;border-left:4px solid #e5671b;background:#fffaf5;">{{ c.message }}</div>{% endfor %}
+  </td></tr>
+  {% endif %}
+
+  <tr><td style="padding:8px 26px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td valign="top" width="50%" style="padding-right:6px;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+          <tr><th align="left" style="background:#ffe9d6;padding:6px 8px;border:1px solid #f0d6bf;">지급 항목</th><th align="right" style="background:#ffe9d6;padding:6px 8px;border:1px solid #f0d6bf;">금액(원)</th></tr>
+          {% for ln in pay %}<tr><td style="padding:5px 8px;border:1px solid #f3e4d6;">{{ ln.name }}{% if ln.category == '차감' %} (−){% endif %}</td><td align="right" style="padding:5px 8px;border:1px solid #f3e4d6;">{{ ln.cur|num }}</td></tr>{% endfor %}
+        </table></td>
+      <td valign="top" width="50%" style="padding-left:6px;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+          <tr><th align="left" style="background:#ffe9d6;padding:6px 8px;border:1px solid #f0d6bf;">공제 항목</th><th align="right" style="background:#ffe9d6;padding:6px 8px;border:1px solid #f0d6bf;">금액(원)</th></tr>
+          {% for ln in ded %}<tr><td style="padding:5px 8px;border:1px solid #f3e4d6;">{{ ln.name }}</td><td align="right" style="padding:5px 8px;border:1px solid #f3e4d6;">{{ ln.cur|num }}</td></tr>{% endfor %}
+        </table></td>
+    </tr></table>
+  </td></tr>
+
+  <tr><td style="padding:14px 26px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px dashed #e5671b;border-radius:10px;">
+      <tr>
+        <td width="140" align="center" style="padding:12px;"><img src="data:image/png;base64,{{ qr_b64 }}" width="130" alt="{{ client }} 급여 안내 QR" style="display:block;"></td>
+        <td style="padding:12px 14px 12px 0;font-size:14px;line-height:1.65;">
+          <b style="font-size:15px;">📱 내 급여, 왜 달라졌는지 궁금하세요?</b><br>
+          휴대폰 카메라로 QR을 찍고 <b>생년월일 6자리</b>를 입력하면 항목별 의미와 변동 사유를 쉽게 볼 수 있습니다.<br>
+          <a href="{{ qr_url }}" style="color:#e5671b;font-weight:bold;">QR 대신 여기를 눌러 바로 보기 →</a><br>
+          <span style="font-size:12px;color:#85705f;">QR 이미지가 보이지 않으면 첨부된 'QR' 이미지 파일을 열어 주세요. QR은 본인 전용이니 다른 사람과 공유하지 마세요.</span>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:6px 26px 22px;font-size:12.5px;color:#85705f;line-height:1.7;">
+    · 인쇄용 급여명세서는 첨부된 '급여명세서' 파일을 열어 인쇄하거나 PDF로 저장하실 수 있습니다.<br>
+    · 급여 내역에 이의가 있으시면 명세서 수령 후 5영업일 이내 인재성장팀으로 문의해 주세요.<br>
+    · 이 메일은 {{ company }} 급여 서비스를 통해 {{ client }} 임직원에게 발송된 발신 전용 메일입니다.
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>

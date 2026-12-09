@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 · {{ brand.company }} 급여 서비스</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<div class="login-wrap">
+  <div class="card">
+    <div style="margin-bottom:10px"><span class="brand-logo dark"><img class="{{ 'wide' if brand.custom }}" src="{{ brand.logo }}" alt="{{ brand.company }}">{% if not brand.custom %}<b>etners</b>{% endif %}</span></div>
+    <h1>급여 변동 분석·문의 대응</h1>
+    <p class="muted small">{% if config.WEB_DEMO %}시연용 웹 버전 · 가상 데이터{% else %}고객사 {{ brand.client }} · 사내망 전용{% endif %}</p>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% if need_pw %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p><label>아이디<br><input type="text" name="login_id" required autofocus style="width:100%"></label></p>
+      <p><label>비밀번호<br><input type="password" name="password" required style="width:100%"></label></p>
+      <button class="btn" style="width:100%">로그인</button>
+    </form>
+    <p class="muted small" style="margin-top:14px">{% if config.WEB_DEMO %}아이디·비밀번호는 함께 전달받은 안내를 확인하세요. 화면에서 바꾼 내용은 잠시 뒤 처음 상태로 돌아갑니다.{% else %}비밀번호는 프로그램 폴더의 <b>.env</b> 파일에서 확인하세요.{% endif %}</p>
+    {% else %}
+    <p style="margin:14px 0 10px;font-size:16px"><b>역할을 골라 바로 들어가세요</b></p>
+    {% set roles = {'ADMIN': ('🧑‍💼', '관리자', '업로드 · 검수 · 리포트 · 명세서 송부 · 설정 전체'),
+                    'AGENT': ('🎧', '담당자', '임직원 조회 · 응대 가이드 · 문의 이력'),
+                    'REVIEWER': ('✅', '검토자', '검수 리포트 검토 · 승인(확정)')} %}
+    {% for u in users|sort(attribute='role') %}{% set r = roles.get(u.role, ('👤', u.role_name, '')) %}
+    <form method="post" style="margin-bottom:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="login_id" value="{{ u.login_id }}">
+      <button class="role-btn {{ 'main' if u.role == 'ADMIN' }}">
+        <span class="rb-ic">{{ r[0] }}</span>
+        <span class="rb-txt"><b>{{ r[1] }}</b><small>{{ r[2] }}</small></span>
+        <span class="rb-go">→</span>
+      </button>
+    </form>
+    {% endfor %}
+    {% if config.WEB_DEMO %}<p class="muted small" style="margin-top:10px">시연용 웹 버전입니다. 화면에서 바꾼 내용은 잠시 뒤 처음 상태로 돌아갑니다.</p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import st %}
+{% block title %}검수 리포트{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>검수 리포트</h1>
+  <div class="muted">급여를 업로드하면 <b>리포트 초안이 자동으로 만들어집니다.</b> 확인 후 검토요청 → 승인(확정)만 하면 됩니다. 확정은 고객사별로 따로 합니다.</div></div></div>
+<div class="scope-note"><div style="font-size:22px">🏢</div><div><b>{{ cur.name if cur else '-' }}</b> 리포트만 보입니다.
+  <span class="muted small">다른 기업은 왼쪽 메뉴의 '담당 고객사'에서 바꾸세요.</span></div></div>
+
+{% if current_user.role == 'ADMIN' %}
+<div class="card">
+  <form method="post" action="{{ url_for('reports.create') }}" class="filters" style="margin:0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <b>직접 새 버전 만들기</b>
+    <select name="period">{% for x in periods|reverse %}<option value="{{ x.p.label }}" {{ 'disabled' if x.confirmed }}>{{ x.p.label_kr }}{{ ' (확정)' if x.confirmed }}</option>{% endfor %}</select>
+    <button class="btn secondary">리포트 생성</button>
+    <span class="muted small">보통은 필요 없습니다 — 검수 결과를 손본 뒤 새 버전이 필요할 때만 쓰세요.</span>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <table class="t">
+    <tr><th>대상 월</th><th>버전</th><th>상태</th><th>작성</th><th>승인</th><th></th></tr>
+    {% for r in reports %}
+    <tr><td><a href="{{ url_for('reports.view', rid=r.id) }}">{{ r.period.label_kr }}</a></td><td>v{{ r.version }}</td><td>{{ st(r.status) }}{% if r.auto %} <span class="pill" title="업로드 후 자동으로 만들어진 리포트">자동</span>{% endif %}</td>
+      <td class="small">{{ r.created_by }} · {{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td class="small">{% if r.approved_by %}{{ r.approved_by }} · {{ r.approved_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}</td>
+      <td><a class="btn sm secondary" href="{{ url_for('reports.download', rid=r.id) }}">엑셀</a></td></tr>
+    {% else %}<tr><td colspan="6" class="empty">아직 만든 리포트가 없습니다</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

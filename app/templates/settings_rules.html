@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}탐지 규칙 설정{% endblock %}
+{% block content %}
+{% include "_settings_tabs.html" %}
+<div class="card">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <table class="t">
+      <tr><th>사용</th><th>코드</th><th>분류</th><th>규칙</th><th>심각도</th><th>기준값</th><th>비고</th></tr>
+      {% for r in rows %}
+      <tr><td><input type="checkbox" name="enabled_{{ r.code }}" {{ 'checked' if r.enabled }} {{ 'disabled checked' if r.code in ('D01','D02','A01','A02') }}></td>
+        <td><b>{{ r.code }}</b></td><td>{{ r.category }}</td><td>{{ r.name }}</td>
+        <td><select name="severity_{{ r.code }}">{% for v in ['높음','중간','낮음'] %}<option {{ 'selected' if r.severity == v }}>{{ v }}</option>{% endfor %}</select></td>
+        <td>{% if r.threshold is not none %}<input type="number" step="any" name="threshold_{{ r.code }}" value="{{ r.threshold }}" style="width:100px">{% endif %}</td>
+        <td class="small muted">{{ r.note or '' }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted small">D01·D02·A01·A02(중복·합계 불일치·실수령 음수)는 기본 안전 규칙이라 끌 수 없습니다.</p>
+    <button class="btn">저장</button>
+  </form>
+</div>
+{% endblock %}
