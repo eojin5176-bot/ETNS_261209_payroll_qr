@@ -227,7 +227,7 @@ def agent_guide(detail, period, prev, emp):
         steps = [("결론", first),
                  ("이유", f"주된 이유는 {why} 때문입니다."),
                  ("마무리", "명세서의 해당 항목에서 확인하실 수 있고, 더 궁금하신 점은 인재성장팀으로 연락 주세요.")]
-    verdict = ("stop", "⛔ 즉답 금지 · 확인 후 회신") if blocked else         ("ok", "✅ 바로 안내 가능") if detail.get("confirmed") else ("warn", "🟡 안내 가능 (리포트 미확정 · 참고용)")
+    verdict = ("stop", "즉답 금지 · 확인 후 회신") if blocked else         ("ok", "바로 안내 가능") if detail.get("confirmed") else ("warn", "안내 가능 (리포트 미확정 · 참고용)")
     return dict(headline=headline, scripts=scripts, checks=checks, follows=follows, blocked=blocked,
                 copy_text=copy_text, net_diff=net_diff, short=short, steps=steps, reasons=reasons,
                 key_checks=checks[:3], verdict=verdict)

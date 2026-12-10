@@ -2,7 +2,7 @@
 {% block title %}급여 기준 변경{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📢 급여 기준 변경 알림</h1>
+  <div><h1>급여 기준 변경 알림</h1>
     <div class="muted">법령(최저임금·4대보험·세법) 변경과 고객사 내부 기준 변경처럼 급여 계산을 바꿔야 하는 변경을 모아 봅니다.
       시행 <b>{{ before_days }}일 전</b>부터 대시보드와 왼쪽 메뉴에 알림이 뜹니다.</div></div>
   <form method="post" action="{{ url_for('policy.read_all') }}" class="no-print">
@@ -11,8 +11,7 @@
   </form>
 </div>
 
-<div class="scope-note"><div style="font-size:22px">🏢</div>
-  <div><b>{{ cur.name if cur else '-' }}</b> 직원의 최근 급여{% if period %}({{ period.label_kr }}){% endif %}로 영향을 <b>어림</b>했습니다.
+<div class="scope-note"><div><b>{{ cur.name if cur else '-' }}</b> 직원의 최근 급여{% if period %}({{ period.label_kr }}){% endif %}로 영향을 <b>어림</b>했습니다.
     <span class="muted small">규모를 미리 보기 위한 추정입니다. 실제 공제액은 급여 프로그램의 기준소득월액·보수월액으로 계산하세요.</span></div></div>
 
 <div class="filters" style="margin-bottom:12px">
@@ -30,9 +29,9 @@
       {% elif r.state == '시행중' %}<span class="pc-when now">시행 {{ r.days }}일째</span>
       {% else %}<span class="pc-when past">시행됨</span>{% endif %}
       <span class="muted small">{{ p.effective_date.strftime('%Y-%m-%d') }} 시행</span>
-      {% if p.apply_check and p.impact in ('RATE', 'LTC', 'NP_CAP') %}<span class="pc-apply" title="이 날짜 이후 급여 월의 4대보험 재계산 검수(A03·A04)에 이 요율을 씁니다">🔗 급여 검수에 반영</span>
+      {% if p.apply_check and p.impact in ('RATE', 'LTC', 'NP_CAP') %}<span class="pc-apply" title="이 날짜 이후 급여 월의 4대보험 재계산 검수(A03·A04)에 이 요율을 씁니다">급여 검수에 반영</span>
       {% elif p.impact in ('RATE', 'LTC', 'NP_CAP') %}<span class="pc-noapply" title="안내만 하고 검수 요율에는 쓰지 않습니다">안내만 (검수 미반영)</span>{% endif %}
-      {% if not p.verified %}<span class="pc-check" title="공식 고시 원문으로 아직 확인하지 못했습니다">⚠ 공식 자료 확인 필요</span>{% endif %}
+      {% if not p.verified %}<span class="pc-check" title="공식 고시 원문으로 아직 확인하지 못했습니다">공식 자료 확인 필요</span>{% endif %}
       <h3 style="margin:6px 0 0">{{ p.title }}</h3>
     </div>
     <div class="no-print" style="display:flex;gap:6px;align-items:flex-start">

@@ -28,7 +28,7 @@
       <b>{{ snap.net_pay|num }}원</b>
       {% if ps %}<span class="nd">전월 대비 {{ delta(guide.net_diff) }}원</span>{% endif %}
     </div>
-    <button class="btn sm no-print" onclick="copyText('copyBox', this)">📋 답변 문구 복사</button>
+    <button class="btn sm no-print" onclick="copyText('copyBox', this)">답변 문구 복사</button>
   </div>
 
   {% if guide.blocked and guide.reasons %}
@@ -60,7 +60,7 @@
 
 {# ───── 자세히 보기 (필요할 때만 펼침) ───── #}
 <details class="card more">
-  <summary>📖 자세히 보기 — 전체 원인 설명 · 확인 포인트 · 후속 조치{% if d.attendance_issues %} · 근태 근거{% endif %}</summary>
+  <summary>자세히 보기 — 전체 원인 설명 · 확인 포인트 · 후속 조치{% if d.attendance_issues %} · 근태 근거{% endif %}</summary>
   <div class="headline" style="margin-top:12px">{{ guide.headline }}</div>
   <div class="grid g2">
     <div>
@@ -121,7 +121,7 @@
   <div class="card">
     <h3>이상 탐지 이력 ({{ d.anomalies|length }}건)</h3>
     {% for a in d.anomalies %}<div style="padding:5px 0;border-bottom:1px solid #f0f0f4">{{ sev(a.severity) }} <b>{{ a.rule_code }}</b> {{ st(a.status) }}<br>
-      <span class="small">{{ a.detail }}</span>{% if a.comment %}<br><span class="small muted">💬 {{ a.comment }}</span>{% endif %}</div>
+      <span class="small">{{ a.detail }}</span>{% if a.comment %}<br><span class="small muted">{{ a.comment }}</span>{% endif %}</div>
     {% else %}<div class="empty">이 달 탐지된 이상이 없습니다 ✓</div>{% endfor %}
   </div>
 </div>

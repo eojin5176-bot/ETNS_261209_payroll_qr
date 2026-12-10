@@ -2,17 +2,17 @@
 {% block title %}기준·특이사항{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📌 급여 기준·특이사항 — {{ cur.name }}</h1>
+  <div><h1>급여 기준·특이사항 — {{ cur.name }}</h1>
     <div class="muted">고객사마다 다른 <b>급여 산정 기준, 수당·공제 기준, 업무 특이사항</b>을 적어 두고, 바뀔 때마다 <b>누가·언제·무엇을</b> 바꿨는지 남깁니다.</div></div>
 </div>
-<div class="scope-note"><div style="font-size:22px">📅</div><div><b>급여 일정</b> · {{ sched }}
+<div class="scope-note"><div><b>급여 일정</b> · {{ sched }}
   {% if current_user.role in ('ADMIN', 'REVIEWER') %}<a class="small" href="{{ url_for('ops.schedule') }}">마감·진행 현황에서 바꾸기 →</a>{% endif %}</div></div>
 
 <div class="note-grid">
-{% set icons = {'산정 기준': '🧮', '수당 기준': '💰', '공제 기준': '🧾', '업무 특이사항': '⚠️'} %}
+{% set icons = {'산정 기준': '', '수당 기준': '', '공제 기준': '', '업무 특이사항': ''} %}
 {% for c in cats %}
   <div class="card note-col">
-    <h3>{{ icons[c] }} {{ c }} <span class="muted small">{{ notes[c]|length }}건</span></h3>
+    <h3>{{ c }} <span class="muted small">{{ notes[c]|length }}건</span></h3>
     {% for n in notes[c] %}
     <div class="note">
       <b>{{ n.title }}</b>{% if n.effective_from %} <span class="pill">{{ n.effective_from }}부터</span>{% endif %}
@@ -28,7 +28,7 @@
 
 {% if current_user.role == 'ADMIN' %}
 <div class="card" id="form">
-  <h2>{{ '✏️ 수정 — ' ~ edit.title if edit else '➕ 새 기준·특이사항 등록' }}</h2>
+  <h2>{{ '수정 — ' ~ edit.title if edit else '새 기준·특이사항 등록' }}</h2>
   <form method="post" action="{{ url_for('ops.rules_save') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
     <div class="filters">
@@ -46,7 +46,7 @@
 {% endif %}
 
 <div class="card">
-  <h2>🕘 변경 이력 <span class="muted small">이 고객사 + 공통 설정 · 최근 {{ history|length }}건</span></h2>
+  <h2>변경 이력 <span class="muted small">이 고객사 + 공통 설정 · 최근 {{ history|length }}건</span></h2>
   <table class="t">
     <tr><th>일시</th><th>대상</th><th>내용</th><th>변경 전</th><th>변경 후</th><th>이유</th><th>변경자</th></tr>
     {% for h in history %}

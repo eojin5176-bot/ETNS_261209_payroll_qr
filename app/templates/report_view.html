@@ -28,7 +28,7 @@
 {% endif %}
 
 {% if c99 %}
-<div class="alert"><b>⚠ 원인 미상 {{ c99|length }}건</b> — 자동으로 원인을 찾지 못했습니다. 담당자 확인이 필요합니다.
+<div class="alert"><b>원인 미상 {{ c99|length }}건</b> — 자동으로 원인을 찾지 못했습니다. 담당자 확인이 필요합니다.
   <ul style="margin:6px 0 0">{% for c in c99 %}<li><a href="{{ url_for('inquiry.detail', emp_no=c.emp_no, period=r.period.label) }}">{{ c.emp_no }}</a> — {{ (c.evidence|fromjson).get('items') }}</li>{% endfor %}</ul></div>
 {% endif %}
 

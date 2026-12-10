@@ -3,16 +3,16 @@
 {% block title %}급여명세서 메일 송부 {{ period.label }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📧 급여명세서·QR 메일 일괄 송부 <span class="muted" style="font-weight:400">{{ period.label_kr }}</span></h1>
+  <div><h1>급여명세서·QR 메일 일괄 송부 <span class="muted" style="font-weight:400">{{ period.label_kr }}</span></h1>
     <div class="muted">급여 지급 후, 직원마다 본인 급여명세서와 개인 QR이 담긴 메일을 한 통씩 보냅니다.</div></div>
   <a class="btn secondary sm" href="{{ url_for('qr.index') }}">← 명세서·QR 송부</a>
 </div>
 
 {% set target = 'mail' %}{% include "_client_bar.html" %}
-{% if cur %}<h2 style="margin:6px 0 12px">📂 {{ cur.name }} · {{ period.label_kr }} 급여명세서 송부</h2>{% endif %}
+{% if cur %}<h2 style="margin:6px 0 12px">{{ cur.name }} · {{ period.label_kr }} 급여명세서 송부</h2>{% endif %}
 
 {% if not rep %}
-  <div class="alert">⛔ {{ cur.name if cur }} {{ period.label_kr }} 검수 리포트가 아직 <b>확정되지 않았습니다</b>. 리포트를 확정한 뒤에 송부할 수 있습니다.
+  <div class="alert">{{ cur.name if cur }} {{ period.label_kr }} 검수 리포트가 아직 <b>확정되지 않았습니다</b>. 리포트를 확정한 뒤에 송부할 수 있습니다.
     <a href="{{ url_for('reports.index') }}">검수 리포트로 가기 →</a></div>
 {% else %}
 
@@ -21,16 +21,16 @@
   <div class="page-head" style="margin:0">
     <div>
       {% if cfg.mode == '실제' %}
-        <span class="badge sev-높음" style="font-size:15px;padding:5px 14px">🔴 실제 발송 모드</span>
+        <span class="badge sev-높음" style="font-size:15px;padding:5px 14px">실제 발송 모드</span>
         <span style="margin-left:8px">임직원 본인 이메일로 발송됩니다. 이메일이 등록된 직원 <b>{{ n_email }}명</b> / 대상 {{ n_total }}명</span>
       {% else %}
-        <span class="badge st-정상" style="font-size:15px;padding:5px 14px">🧪 테스트 모드</span>
+        <span class="badge st-정상" style="font-size:15px;padding:5px 14px">테스트 모드</span>
         <span style="margin-left:8px">모든 메일이 <b>담당자 본인 메일({{ cfg.notify or '미설정' }})</b>로만 갑니다 · 한 번에 최대 {{ cfg.test_max }}통</span>
       {% endif %}
     </div>
   </div>
   {% if not cfg.has_key or (cfg.mode == '테스트' and not cfg.notify) %}
-    <div class="alert" style="margin:12px 0 0">⚠ 메일 설정이 아직 안 되어 있습니다. 프로그램 폴더의 <b>.env</b> 파일에
+    <div class="alert" style="margin:12px 0 0">메일 설정이 아직 안 되어 있습니다. 프로그램 폴더의 <b>.env</b> 파일에
       {% if not cfg.has_key %}<code>MAIL_API_KEY</code>(Mail Gate에서 발급받은 키){% endif %}{% if not cfg.has_key and not cfg.notify %}와 {% endif %}{% if not cfg.notify %}<code>NOTIFY_EMAIL</code>(본인 회사 메일 주소){% endif %}을 넣고 서버를 다시 켜 주세요.
       미리보기는 설정 없이도 볼 수 있습니다.</div>
   {% endif %}
@@ -40,11 +40,11 @@
 {# ── 실제 발송 준비 점검 ── #}
 {% set n_ok = ready|selectattr('ok')|list|length %}
 <div class="card ready-card">
-  <h3 style="margin:0 0 8px">✅ 실제 발송 준비 점검 <span class="muted small" style="font-weight:400">{{ n_ok }} / {{ ready|length }} 완료
-    {% if n_ok < ready|length %}— 아래 ⚠ 항목을 채우면 직원에게 바로 보낼 수 있습니다{% else %}— 모두 준비됐습니다{% endif %}</span></h3>
+  <h3 style="margin:0 0 8px">실제 발송 준비 점검 <span class="muted small" style="font-weight:400">{{ n_ok }} / {{ ready|length }} 완료
+    {% if n_ok < ready|length %}— 아래 항목을 채우면 직원에게 바로 보낼 수 있습니다{% else %}— 모두 준비됐습니다{% endif %}</span></h3>
   <table class="t">
     {% for x in ready %}
-    <tr><td style="width:34px;font-size:18px">{{ '✅' if x.ok else '⚠️' }}</td><td class="nowrap"><b>{{ x.name }}</b></td>
+    <tr><td style="width:34px;font-size:18px">{{ '✓' if x.ok else '!' }}</td><td class="nowrap"><b>{{ x.name }}</b></td>
       <td class="nowrap {{ '' if x.ok else 'muted' }}">{{ x.now }}</td>
       <td class="small">{% if not x.ok %}{{ x.how }}{% else %}<span class="muted">완료</span>{% endif %}</td></tr>
     {% endfor %}
@@ -59,12 +59,12 @@
   <div class="stat {{ 'danger' if counts['실패'] }}"><div class="label">실패</div><div class="value">{{ counts['실패'] }}</div></div>
   <div class="stat {{ 'danger' if counts['건너뜀'] }}"><div class="label">건너뜀 (이메일 없음 등)</div><div class="value">{{ counts['건너뜀'] }}</div></div>
 </div>
-{% if pending %}<div class="alert warn">⏳ 발송 중입니다… ({{ counts['대기'] }}건 남음) 이 화면은 자동으로 새로고침됩니다.</div>{% endif %}
+{% if pending %}<div class="alert warn">발송 중입니다… ({{ counts['대기'] }}건 남음) 이 화면은 자동으로 새로고침됩니다.</div>{% endif %}
 
 <div class="grid g2" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
   {# ── 3. 미리보기 ── #}
   <div class="card">
-    <h3>📨 메일 미리보기 {% if sample %}<span class="muted small">({{ emps[sample].name }} {{ sample }})</span>{% endif %}</h3>
+    <h3>메일 미리보기 {% if sample %}<span class="muted small">({{ emps[sample].name }} {{ sample }})</span>{% endif %}</h3>
     {% if sample %}
       <div class="small" style="margin-bottom:6px"><b>제목:</b> {% if cfg.mode == '테스트' %}[테스트·원래 수신자 {{ emps[sample].name }} {{ sample }}] {% endif %}[{{ brand.client }}] {{ period.label_kr }} 급여명세서 안내 ({{ emps[sample].name }}님)<br>
         <b>첨부:</b> 급여안내QR_{{ period.year }}{{ '%02d' % period.month }}_{{ sample }}.png · 급여명세서_{{ period.year }}{{ '%02d' % period.month }}_{{ sample }}.html</div>
@@ -75,7 +75,7 @@
   {# ── 4. 발송 ── #}
   <div>
     <div class="card">
-      <h3>🚀 발송하기</h3>
+      <h3>발송하기</h3>
       <form method="post" action="{{ url_for('qr.mail_send', label=period.label) }}"
             data-msg="{{ period.label_kr }} 급여명세서 메일을 보냅니다.&#10;&#10;받는 사람: {{ ('담당자 본인 메일 (' ~ cfg.notify ~ ')') if cfg.mode == '테스트' else '임직원 본인 이메일' }}&#10;건수: 최대 {{ targets|length }}통&#10;&#10;정말 보낼까요?"
             onsubmit="return confirm(this.dataset.msg)">
@@ -90,13 +90,13 @@
         <label style="display:block;margin-bottom:10px"><input type="checkbox" name="confirm" value="yes" required>
           받는 사람·건수·내용을 확인했습니다.</label>
         <button class="btn {{ 'danger' if cfg.mode == '실제' }}" {{ 'disabled' if not targets or not cfg.has_key or (cfg.mode == '테스트' and not cfg.notify) or pending }}>
-          📧 {{ targets|length }}통 {{ '실제 ' if cfg.mode == '실제' }}발송</button>
+          {{ targets|length }}통 {{ '실제 ' if cfg.mode == '실제' }}발송</button>
       </form>
       <p class="small muted" style="margin:10px 0 0">QR이 아직 없는 직원은 발송할 때 자동으로 발행됩니다. 메일은 1초 간격으로 한 통씩 나갑니다.</p>
     </div>
 
     <div class="card">
-      <h3>👥 임직원 이메일 명단</h3>
+      <h3>임직원 이메일 명단</h3>
       <p class="small" style="margin-top:0">인사 데이터에 이메일이 없어 따로 등록해야 합니다. 현재 <b>{{ n_email }}명</b> 등록됨.
         실제 모드에서는 이메일이 없는 직원은 건너뜁니다.</p>
       <form method="post" action="{{ url_for('qr.emails_upload') }}" enctype="multipart/form-data" class="filters">

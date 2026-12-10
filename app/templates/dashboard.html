@@ -9,7 +9,7 @@
 {% if urgent %}
 {% set total = urgent|sum(attribute='count') %}
 <div class="todo">
-  <div class="todo-head"><span>📋 오늘 확인할 일 <b>{{ urgent|length }}건</b></span><small>위에서부터 차례로 확인하세요</small></div>
+  <div class="todo-head"><span>오늘 확인할 일 <b>{{ urgent|length }}건</b></span><small>위에서부터 차례로 확인하세요</small></div>
   <ul class="todo-list">
     {% for u in urgent %}
     {% if loop.index == 4 %}</ul><details class="todo-more"><summary>나머지 {{ urgent|length - 3 }}건 더 보기</summary><ul class="todo-list">{% endif %}
@@ -21,11 +21,11 @@
   </ul>{% if urgent|length > 3 %}</details>{% endif %}
 </div>
 {% elif periods %}
-<div class="all-clear">✅ 지금 긴급하게 처리할 항목이 없습니다.</div>
+<div class="all-clear">지금 긴급하게 처리할 항목이 없습니다.</div>
 {% endif %}
 {% if policy_alerts %}
 <div class="card dash-policy">
-  <div class="page-head" style="margin:0 0 6px"><h3 style="margin:0">📢 급여 기준 변경 — 지금 챙길 것 {{ policy_alerts|length }}건</h3>
+  <div class="page-head" style="margin:0 0 6px"><h3 style="margin:0">급여 기준 변경 — 지금 챙길 것 {{ policy_alerts|length }}건</h3>
     <a class="btn secondary sm" href="{{ url_for('policy.index') }}">자세히 · 영향 보기</a></div>
   <ul>
     {% for a in policy_alerts[:4] %}{% set p = a.p %}

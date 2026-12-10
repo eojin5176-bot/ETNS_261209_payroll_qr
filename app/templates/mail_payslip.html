@@ -33,7 +33,7 @@
 
   {% if causes %}
   <tr><td style="padding:8px 26px;">
-    <div style="font-size:15px;font-weight:bold;margin-bottom:6px;">💡 지난달과 달라진 이유</div>
+    <div style="font-size:15px;font-weight:bold;margin-bottom:6px;">지난달과 달라진 이유</div>
     {% for c in causes %}<div style="font-size:14px;line-height:1.6;padding:7px 12px;margin-bottom:5px;border-left:4px solid #e5671b;background:#fffaf5;">{{ c.message }}</div>{% endfor %}
   </td></tr>
   {% endif %}
@@ -58,7 +58,7 @@
       <tr>
         <td width="140" align="center" style="padding:12px;"><img src="data:image/png;base64,{{ qr_b64 }}" width="130" alt="{{ client }} 급여 안내 QR" style="display:block;"></td>
         <td style="padding:12px 14px 12px 0;font-size:14px;line-height:1.65;">
-          <b style="font-size:15px;">📱 내 급여, 왜 달라졌는지 궁금하세요?</b><br>
+          <b style="font-size:15px;">내 급여, 왜 달라졌는지 궁금하세요?</b><br>
           휴대폰 카메라로 QR을 찍고 <b>생년월일 6자리</b>를 입력하면 항목별 의미와 변동 사유를 쉽게 볼 수 있습니다.<br>
           <a href="{{ qr_url }}" style="color:#e5671b;font-weight:bold;">QR 대신 여기를 눌러 바로 보기 →</a><br>
           <span style="font-size:12px;color:#85705f;">QR 이미지가 보이지 않으면 첨부된 'QR' 이미지 파일을 열어 주세요. QR은 본인 전용이니 다른 사람과 공유하지 마세요.</span>

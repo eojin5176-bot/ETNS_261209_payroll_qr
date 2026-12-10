@@ -1,7 +1,7 @@
 {# 담당 기업 선택 카드 — target: 'index' 또는 'mail' #}
 <div class="client-bar">
   <div class="client-bar-head">
-    <b>🏢 내 담당 기업</b> <span class="muted small">기업을 누르면 그 기업 직원만 보입니다 ({{ cards|length }}곳)</span>
+    <b>내 담당 기업</b> <span class="muted small">기업을 누르면 그 기업 직원만 보입니다 ({{ cards|length }}곳)</span>
     {% if current_user.role == 'ADMIN' %}<a class="small" href="{{ url_for('settings.clients') }}" style="margin-left:auto">＋ 고객사·담당자 관리</a>{% endif %}
   </div>
   <div class="client-cards">
@@ -13,7 +13,7 @@
       {% if c.last and c.payees %}
         {% set pct = (100 * c.sent / c.payees)|round|int %}
         <div class="cc-bar"><span style="width:{{ pct }}%"></span></div>
-        <div class="cc-meta">명세서 메일 {{ c.sent }} / {{ c.payees }}명 발송 {% if c.sent >= c.payees %}✅{% elif c.sent == 0 %}<b style="color:var(--sev-high)">· 미발송</b>{% endif %}</div>
+        <div class="cc-meta">명세서 메일 {{ c.sent }} / {{ c.payees }}명 발송 {% if c.sent >= c.payees %}✓{% elif c.sent == 0 %}<b style="color:var(--sev-high)">· 미발송</b>{% endif %}</div>
       {% elif not c.emps %}
         <div class="cc-meta muted">아직 직원 데이터가 없습니다 — 데이터 업로드 필요</div>
       {% endif %}

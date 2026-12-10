@@ -124,14 +124,14 @@ def create_app(config_overrides=None):
                 if got:
                     items.insert(0, dict(level=lvl, count=len(got), area="schedule",
                                          overdue=any("지났" in d[3] for d in got),
-                                         title="⏰ 지급일·제출 기한 " + ("임박·지남 — 확정 전" if lvl == "high" else "다가옴"),
+                                         title="지급일·제출 기한 " + ("임박·지남 — 확정 전" if lvl == "high" else "다가옴"),
                                          desc=" / ".join(f"{n} {p.month}월: {m}" for _, n, p, m in got[:3])
                                               + (f" 외 {len(got) - 3}건" if len(got) > 3 else ""),
                                          link=url_for("ops.schedule")))
             if cur:
                 un = O.unreflected_count(cur.code)
                 if un:
-                    items.append(dict(level="high", count=un, area="hr", title="👥 급여에 반영되지 않은 인사 변동",
+                    items.append(dict(level="high", count=un, area="hr", title="급여에 반영되지 않은 인사 변동",
                                       desc="퇴사 후 급여 지급, 휴직인데 기본급 그대로 등 — 지급 전에 확인하세요",
                                       link=url_for("ops.hr", state="미반영")))
         from .services.policies import alerts
@@ -139,7 +139,7 @@ def create_app(config_overrides=None):
         new = [a for a in pol if not a["read"]]
         if new:
             first = new[0]["p"]
-            items.append(dict(level="warn", count=len(new), area="policy", title="📢 확인하지 않은 급여 기준 변경",
+            items.append(dict(level="warn", count=len(new), area="policy", title="확인하지 않은 급여 기준 변경",
                               desc=f"가장 가까운 것: {first.title} ({first.effective_date:%Y-%m-%d} 시행) — "
                                    "급여 계산 기준을 바꿔야 하는지 확인하세요",
                               link=url_for("policy.index")))
