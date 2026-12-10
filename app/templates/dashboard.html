@@ -23,20 +23,6 @@
 {% elif periods %}
 <div class="all-clear">지금 긴급하게 처리할 항목이 없습니다.</div>
 {% endif %}
-{% if policy_alerts %}
-<div class="card dash-policy">
-  <div class="page-head" style="margin:0 0 6px"><h3 style="margin:0">급여 기준 변경 — 지금 챙길 것 {{ policy_alerts|length }}건</h3>
-    <a class="btn secondary sm" href="{{ url_for('policy.index') }}">자세히 · 영향 보기</a></div>
-  <ul>
-    {% for a in policy_alerts[:4] %}{% set p = a.p %}
-    <li><span class="pc-cat">{{ p.category }}</span>
-      {% if a.state == '예정' %}<span class="pc-when soon">D-{{ a.days }}</span>{% else %}<span class="pc-when now">시행 중</span>{% endif %}
-      <a href="{{ url_for('policy.index') }}#p{{ p.id }}"><b>{{ p.title }}</b></a>
-      <span class="muted small">{{ p.before }} → <b>{{ p.after }}</b></span>{% if not a.read %} <span class="pill">새 알림</span>{% endif %}</li>
-    {% endfor %}
-  </ul>
-</div>
-{% endif %}
 
 {% if not periods %}
   <div class="card">
@@ -76,24 +62,4 @@
   </div>
 {% endif %}
 
-<div class="grid g3">
-  <div class="card">
-    <h3>최근 검수 리포트</h3>
-    {% for r in reports %}
-      <div style="display:flex;justify-content:space-between;padding:4px 0"><a href="{{ url_for('reports.view', rid=r.id) }}">{{ r.period.label_kr }} v{{ r.version }}</a>{{ st(r.status) }}</div>
-    {% else %}<div class="empty">아직 없습니다</div>{% endfor %}
-  </div>
-  <div class="card">
-    <h3>최근 문의 <span class="muted small">(전체 {{ stats.total }}건)</span></h3>
-    {% for i in inquiries %}
-      <div style="display:flex;justify-content:space-between;padding:4px 0"><a href="{{ url_for('inquiry.detail', emp_no=i.emp_no) }}">{{ i.emp_no }} · {{ i.type }}</a>{{ st(i.status) }}</div>
-    {% else %}<div class="empty">아직 없습니다</div>{% endfor %}
-  </div>
-  <div class="card">
-    <h3>최근 업로드</h3>
-    {% for u in uploads %}
-      <div class="small" style="padding:3px 0">{{ u.uploaded_at.strftime('%m-%d %H:%M') }} · {{ u.file_name }} <span class="muted">({{ u.row_count|num }}행)</span></div>
-    {% else %}<div class="empty">아직 없습니다</div>{% endfor %}
-  </div>
-</div>
 {% endblock %}
