@@ -5,7 +5,7 @@
 <div class="page-head"><div><h1>검수 리포트</h1>
   <div class="muted">급여를 업로드하면 <b>리포트 초안이 자동으로 만들어집니다.</b> 확인 후 검토요청 → 승인(확정)만 하면 됩니다. 확정은 고객사별로 따로 합니다.</div></div></div>
 <div class="scope-note"><div style="font-size:22px">🏢</div><div><b>{{ cur.name if cur else '-' }}</b> 리포트만 보입니다.
-  <span class="muted small">다른 기업은 왼쪽 메뉴의 '담당 고객사'에서 바꾸세요.</span></div></div>
+  <span class="muted small">다른 기업은 위쪽 메뉴의 '담당 고객사'에서 바꾸세요.</span></div></div>
 
 {% if current_user.role == 'ADMIN' %}
 <div class="card">

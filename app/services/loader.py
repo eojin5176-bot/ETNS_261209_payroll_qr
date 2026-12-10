@@ -167,7 +167,7 @@ def _load_payroll(xls, up):
     other = sorted({c for c in owners.values() if c and c != code})
     if other:
         names = ", ".join(db.session.get(Client, c).name if db.session.get(Client, c) else c for c in other)
-        raise LoadError(f"이 파일에 다른 고객사({names}) 직원이 들어 있습니다. 왼쪽 메뉴에서 업로드할 고객사를 "
+        raise LoadError(f"이 파일에 다른 고객사({names}) 직원이 들어 있습니다. 위쪽 메뉴에서 업로드할 고객사를 "
                         f"확인해 주세요. (지금 선택: {cname})")
     scope = CL.emp_nos(code)
 
