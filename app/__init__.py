@@ -43,7 +43,7 @@ def create_app(config_overrides=None):
 
     @app.before_request
     def _pick_client():
-        """어느 화면에서든 ?client=코드 로 담당 고객사를 바꾼다 (위쪽 메뉴의 고객사 선택 칸)."""
+        """어느 화면에서든 ?client=코드 로 담당 고객사를 바꾼다 (왼쪽 메뉴의 고객사 선택 칸)."""
         from flask import redirect, request
         from flask_login import current_user
         code = request.args.get("client")
