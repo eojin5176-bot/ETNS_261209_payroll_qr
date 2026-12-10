@@ -123,6 +123,7 @@ def create_app(config_overrides=None):
                 got = [d for d in dl if d[0] == lvl]
                 if got:
                     items.insert(0, dict(level=lvl, count=len(got), area="schedule",
+                                         overdue=any("지났" in d[3] for d in got),
                                          title="⏰ 지급일·제출 기한 " + ("임박·지남 — 확정 전" if lvl == "high" else "다가옴"),
                                          desc=" / ".join(f"{n} {p.month}월: {m}" for _, n, p, m in got[:3])
                                               + (f" 외 {len(got) - 3}건" if len(got) > 3 else ""),
@@ -138,14 +139,18 @@ def create_app(config_overrides=None):
         new = [a for a in pol if not a["read"]]
         if new:
             first = new[0]["p"]
-            items.append(dict(level="warn", count=len(new), area="policy", title="📢 확인하지 않은 세법·정책 변경",
+            items.append(dict(level="warn", count=len(new), area="policy", title="📢 확인하지 않은 급여 기준 변경",
                               desc=f"가장 가까운 것: {first.title} ({first.effective_date:%Y-%m-%d} 시행) — "
                                    "급여 계산 기준을 바꿔야 하는지 확인하세요",
                               link=url_for("policy.index")))
-        badge = {}
+        # 지급일이 이미 지난 건(빨강) → 높음 → 처리 대기 순
+        items.sort(key=lambda it: (not it.get("overdue"), it["level"] != "high"))
+        badge, overdue = {}, set()
         for it in items:
             badge[it["area"]] = badge.get(it["area"], 0) + it["count"]
-        return {"urgent": items, "urgent_badge": badge, "policy_alerts": pol}
+            if it.get("overdue"):
+                overdue.add(it["area"])
+        return {"urgent": items, "urgent_badge": badge, "urgent_overdue": overdue, "policy_alerts": pol}
 
     @app.errorhandler(403)
     def _403(e):

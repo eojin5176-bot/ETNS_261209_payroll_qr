@@ -38,7 +38,7 @@
 <p class="muted small">비교 기준: <b>{{ run.prev_period.label_kr }}</b> → <b>{{ period.label_kr }}</b> · 실행 {{ run.run_at.strftime('%Y-%m-%d %H:%M') }} ({{ run.run_by }}, {{ run.elapsed_sec }}초)</p>
 <div class="rate-note"><b>📏 {{ period.label_kr }} 4대보험 검수 요율</b> {{ rates_txt }}
   <span class="muted small">— {% if rates.used %}반영된 변경: {% for p in rates.used %}<a href="{{ url_for('policy.index', show='all') }}#p{{ p.id }}">{{ p.title }}</a>{{ ', ' if not loop.last }}{% endfor %}{% else %}{{ '실습 데이터(2025년)를 만들 때 쓴 기본 요율' if period.year < 2026 else '기본 요율' }}{% endif %}
-  · 요율이 바뀌면 <a href="{{ url_for('policy.index') }}">세법·정책 변경</a>에 등록하세요. 검수(A03·A04)가 급여 월에 맞춰 자동으로 바뀝니다.</span></div>
+  · 요율이 바뀌면 <a href="{{ url_for('policy.index') }}">급여 기준 변경</a>에 등록하세요. 검수(A03·A04)가 급여 월에 맞춰 자동으로 바뀝니다.</span></div>
 <div class="grid g4">
   {{ stat('대상 인원', s.cur.count, s.prv.count, '명') }}
   {{ stat('총 지급액', s.cur.pay, s.prv.pay) }}

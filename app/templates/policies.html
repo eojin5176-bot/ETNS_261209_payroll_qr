@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}세법·정책 변경{% endblock %}
+{% block title %}급여 기준 변경{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>📢 세법·정책 변경 알림</h1>
-    <div class="muted">최저임금·4대보험 요율·세법처럼 급여 계산을 바꿔야 하는 제도 변경을 모아 둡니다.
+  <div><h1>📢 급여 기준 변경 알림</h1>
+    <div class="muted">법령(최저임금·4대보험·세법) 변경과 고객사 내부 기준 변경처럼 급여 계산을 바꿔야 하는 변경을 모아 봅니다.
       시행 <b>{{ before_days }}일 전</b>부터 대시보드와 왼쪽 메뉴에 알림이 뜹니다.</div></div>
   <form method="post" action="{{ url_for('policy.read_all') }}" class="no-print">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

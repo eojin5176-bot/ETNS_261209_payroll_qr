@@ -309,7 +309,7 @@ def test_policy_alerts_and_impact(app):
         c = app.test_client()
         login(c, "admin")
         html = c.get("/").get_data(as_text=True)
-        assert "세법·정책 변경" in html and "2027년 최저임금" in html
+        assert "급여 기준 변경" in html and "2027년 최저임금" in html
         html = c.get("/policies/").get_data(as_text=True)
         assert "D-23" in html and "공식 자료 확인 필요" in html
         r = c.post("/policies/save", data={"category": "최저임금", "effective_date": "2027-02-01",
@@ -321,7 +321,7 @@ def test_policy_alerts_and_impact(app):
         before = c.get("/").get_data(as_text=True)
         c.post("/policies/read-all")
         after = c.get("/").get_data(as_text=True)
-        assert "확인하지 않은 세법·정책 변경" in before and "확인하지 않은 세법·정책 변경" not in after
+        assert "확인하지 않은 급여 기준 변경" in before and "확인하지 않은 급여 기준 변경" not in after
         c.post(f"/policies/{pid}/delete")
     finally:
         app.config.pop("TODAY", None)

@@ -24,17 +24,17 @@
     </div>
     {% set ep = request.endpoint or '' %}
     <nav>
-      <a href="{{ url_for('main.index') }}" class="{{ 'active' if ep == 'main.index' }}"><span class="nav-txt"><i class="nav-ic">🏠</i>대시보드</span>{% if urgent %}<span class="nav-badge" title="긴급 항목 수">{{ urgent|length }}</span>{% endif %}</a>
+      <a href="{{ url_for('main.index') }}" class="{{ 'active' if ep == 'main.index' }}"><span class="nav-txt"><i class="nav-ic">🏠</i>대시보드</span>{% if urgent %}<span class="nav-badge {{ 'over' if urgent_overdue }}" title="확인할 일">{{ urgent|length }}</span>{% endif %}</a>
       <div class="group">고객사 관리</div>
       {% if current_user.role in ('ADMIN', 'REVIEWER') %}
-      <a href="{{ url_for('ops.schedule') }}" class="{{ 'active' if ep.startswith('ops.schedule') }}"><span class="nav-txt"><i class="nav-ic">📅</i>마감·진행 현황</span>{% if urgent_badge and urgent_badge.get('schedule') %}<span class="nav-badge" title="마감 임박">{{ urgent_badge['schedule'] }}</span>{% endif %}</a>
+      <a href="{{ url_for('ops.schedule') }}" class="{{ 'active' if ep.startswith('ops.schedule') }}"><span class="nav-txt"><i class="nav-ic">📅</i>마감·진행 현황</span>{% if urgent_badge and urgent_badge.get('schedule') %}<span class="nav-badge {{ 'over' if urgent_overdue and 'schedule' in urgent_overdue }}" title="마감 임박">{{ urgent_badge['schedule'] }}</span>{% endif %}</a>
       <a href="{{ url_for('ops.hr') }}" class="{{ 'active' if ep.startswith('ops.hr') }}"><span class="nav-txt"><i class="nav-ic">👥</i>인사 변동</span>{% if urgent_badge and urgent_badge.get('hr') %}<span class="nav-badge" title="급여 미반영">{{ urgent_badge['hr'] }}</span>{% endif %}</a>
       {% endif %}
       <a href="{{ url_for('ops.rules') }}" class="{{ 'active' if ep.startswith('ops.rules') }}"><span class="nav-txt"><i class="nav-ic">📌</i>기준·특이사항</span></a>
       {% if current_user.role in ('ADMIN', 'REVIEWER') %}
       <div class="group">급여 검수</div>
       {% if current_user.role == 'ADMIN' %}<a href="{{ url_for('upload.index') }}" class="{{ 'active' if ep.startswith('upload') }}"><span class="nav-txt"><i class="nav-ic">📤</i>데이터 업로드</span></a>{% endif %}
-      <a href="{{ url_for('analysis.pick') }}" class="{{ 'active' if ep.startswith('analysis') }}"><span class="nav-txt"><i class="nav-ic">🔍</i>비교·이상 탐지</span>{% if urgent_badge and urgent_badge.get('analysis') %}<span class="nav-badge" title="긴급 처리 필요">{{ urgent_badge['analysis'] }}</span>{% endif %}</a>
+      <a href="{{ url_for('analysis.pick') }}" class="{{ 'active' if ep.startswith('analysis') }}"><span class="nav-txt"><i class="nav-ic">🔍</i>비교·이상 탐지</span>{% if urgent_badge and urgent_badge.get('analysis') %}<span class="nav-badge" title="확인 필요">{{ urgent_badge['analysis'] }}</span>{% endif %}</a>
       <a href="{{ url_for('reports.index') }}" class="{{ 'active' if ep.startswith('reports') }}"><span class="nav-txt"><i class="nav-ic">📑</i>검수 리포트</span>{% if urgent_badge and urgent_badge.get('reports') %}<span class="nav-badge" title="승인 대기">{{ urgent_badge['reports'] }}</span>{% endif %}</a>
       {% endif %}
       {% if current_user.role == 'ADMIN' %}
@@ -44,8 +44,8 @@
       <div class="group">문의 대응</div>
       <a href="{{ url_for('inquiry.search') }}" class="{{ 'active' if ep in ('inquiry.search', 'inquiry.detail') }}"><span class="nav-txt"><i class="nav-ic">🙋</i>임직원 조회·응대</span></a>
       <a href="{{ url_for('inquiry.inquiries') }}" class="{{ 'active' if ep == 'inquiry.inquiries' }}"><span class="nav-txt"><i class="nav-ic">💬</i>문의 이력·통계</span>{% if urgent_badge and urgent_badge.get('inquiry') %}<span class="nav-badge" title="처리 대기 문의">{{ urgent_badge['inquiry'] }}</span>{% endif %}</a>
-      <div class="group">법·제도</div>
-      <a href="{{ url_for('policy.index') }}" class="{{ 'active' if ep.startswith('policy') }}"><span class="nav-txt"><i class="nav-ic">📢</i>세법·정책 변경</span>{% if urgent_badge and urgent_badge.get('policy') %}<span class="nav-badge" title="새 알림">{{ urgent_badge['policy'] }}</span>{% endif %}</a>
+      <div class="group">급여 기준</div>
+      <a href="{{ url_for('policy.index') }}" class="{{ 'active' if ep.startswith('policy') }}"><span class="nav-txt"><i class="nav-ic">📢</i>급여 기준 변경</span>{% if urgent_badge and urgent_badge.get('policy') %}<span class="nav-badge" title="새 알림">{{ urgent_badge['policy'] }}</span>{% endif %}</a>
       {% if current_user.role == 'ADMIN' %}
       <div class="group">설정</div>
       <a href="{{ url_for('settings.rules') }}" class="{{ 'active' if ep.startswith('settings') }}"><span class="nav-txt"><i class="nav-ic">⚙️</i>규칙·문구 설정</span></a>

@@ -7,23 +7,25 @@
 </div>
 
 {% if urgent %}
-<div class="urgent">
-  <div class="urgent-head"><span>🚨 긴급 처리 필요 {{ urgent|length }}건</span><small>위에서부터 먼저 처리하세요</small></div>
-  <ul class="urgent-list">
-    {% for u in urgent|sort(attribute='level', reverse=false) %}
-    <li><span class="cnt {{ 'warn' if u.level == 'warn' }}">{{ u.count }}</span>
-      <span class="what">{% if u.level == 'high' %}<span class="badge sev-높음">긴급</span>{% else %}<span class="badge sev-중간">처리 대기</span>{% endif %}
+{% set total = urgent|sum(attribute='count') %}
+<div class="todo">
+  <div class="todo-head"><span>📋 오늘 확인할 일 <b>{{ urgent|length }}건</b></span><small>위에서부터 차례로 확인하세요</small></div>
+  <ul class="todo-list">
+    {% for u in urgent %}
+    {% if loop.index == 4 %}</ul><details class="todo-more"><summary>나머지 {{ urgent|length - 3 }}건 더 보기</summary><ul class="todo-list">{% endif %}
+    <li class="{{ 'overdue' if u.overdue }}"><span class="cnt">{{ u.count }}</span>
+      <span class="what">{% if u.overdue %}<span class="tag over">지급일 지남</span>{% elif u.level == 'high' %}<span class="tag chk">확인 필요</span>{% else %}<span class="tag wait">처리 대기</span>{% endif %}
         <b>{{ u.title }}</b><small>{{ u.desc }}</small></span>
-      <a class="btn sm {{ 'danger' if u.level == 'high' else 'secondary' }}" href="{{ u.link }}">바로 처리 →</a></li>
+      <a class="btn sm {{ 'danger' if u.overdue else 'secondary' }}" href="{{ u.link }}">확인하기 →</a></li>
     {% endfor %}
-  </ul>
+  </ul>{% if urgent|length > 3 %}</details>{% endif %}
 </div>
 {% elif periods %}
 <div class="all-clear">✅ 지금 긴급하게 처리할 항목이 없습니다.</div>
 {% endif %}
 {% if policy_alerts %}
 <div class="card dash-policy">
-  <div class="page-head" style="margin:0 0 6px"><h3 style="margin:0">📢 세법·정책 변경 — 지금 챙길 것 {{ policy_alerts|length }}건</h3>
+  <div class="page-head" style="margin:0 0 6px"><h3 style="margin:0">📢 급여 기준 변경 — 지금 챙길 것 {{ policy_alerts|length }}건</h3>
     <a class="btn secondary sm" href="{{ url_for('policy.index') }}">자세히 · 영향 보기</a></div>
   <ul>
     {% for a in policy_alerts[:4] %}{% set p = a.p %}
