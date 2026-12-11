@@ -14,5 +14,8 @@
       <button class="btn" style="width:100%;margin-top:12px;padding:12px;font-size:15px">확인</button>
     </form>
   {% endif %}
+  {% if demo_birth6 and not locked %}
+    <div class="alert warn" style="margin-top:14px">시연용 안내 · 이 QR 직원의 생년월일은 <b style="letter-spacing:2px">{{ demo_birth6 }}</b> 입니다 (가상 데이터)</div>
+  {% endif %}
 </div>
 {% endblock %}

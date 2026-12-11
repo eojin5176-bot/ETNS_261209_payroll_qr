@@ -8,8 +8,12 @@
 {% set target = 'index' %}{% set period = none %}{% include "_client_bar.html" %}
 
 {% if cur %}<h2 style="margin:6px 0 12px">{{ cur.name }} · 월별 명세서·QR 송부</h2>{% endif %}
+{% if config.WEB_DEMO %}
+<div class="alert">시연 사이트입니다. '목록'에서 <b>QR 보기</b>를 눌러 휴대폰으로 찍거나, <b>임직원 화면</b>을 누르면 직원이 보는 화면이 열립니다.</div>
+{% else %}
 <div class="alert warn">QR 주소: <code>{{ base_url }}/p/…</code> — 휴대폰에서 열리게 하려면 <b>.env</b>의 <code>QR_BASE_URL</code>을 이 PC의 사내 IP로 바꾸고
   <code>python run.py --host 0.0.0.0</code>으로 실행하세요. (127.0.0.1은 이 PC에서만 열립니다)</div>
+{% endif %}
 
 <div class="card">
   <table class="t">
@@ -48,6 +52,8 @@
       <td>{% if t.revoked %}<span class="badge st-반려">폐기</span>{% elif t.expires_at < now %}<span class="badge st-작성">만료</span>
           {% elif t.locked_until and t.locked_until > now %}<span class="badge st-수정필요">잠김</span>{% else %}<span class="badge st-확정">유효</span>{% endif %}</td>
       <td class="nowrap">{% if not t.revoked and t.expires_at > now %}
+        <a class="btn sm secondary" href="{{ url_for('qr.img', token=t.token) }}" target="_blank">QR 보기</a>
+        <a class="btn sm" href="{{ url_for('employee.verify', token=t.token) }}" target="_blank">임직원 화면</a>
         <a class="btn sm secondary" href="{{ url_for('qr.payslips', label=sel.label, emp=t.emp_no) }}" target="_blank">명세서</a>
         <form method="post" action="{{ url_for('qr.revoke', token=t.token) }}" class="inline" onsubmit="return confirm('이 QR을 폐기할까요? 폐기하면 해당 QR로는 더 이상 열람할 수 없습니다.')">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm danger">폐기</button></form>{% endif %}</td></tr>

@@ -8,7 +8,7 @@ from sqlalchemy import select
 from ..extensions import db
 from ..models import Employee, Inquiry, PayPeriod, QrToken
 from ..services import summary as S
-from ..services.loader import birth6_hash
+from ..services.loader import birth6_hash, to_birth6
 from . import log_access
 
 bp = Blueprint("employee", __name__, url_prefix="/p")
@@ -63,7 +63,12 @@ def verify(token):
         db.session.commit()
         if not locked:
             flash(f"생년월일이 맞지 않습니다. ({t.fail_count}/{current_app.config['QR_MAX_FAIL']}회)", "error")
-    return render_template("emp_verify.html", token=token, locked=locked, locked_until=t.locked_until)
+    demo_birth6 = None
+    if current_app.config.get("WEB_DEMO") or current_app.config.get("TODAY"):  # 시연용: 화면에 예시 생년월일 안내
+        e = db.session.get(Employee, t.emp_no)
+        demo_birth6 = to_birth6(e.birth_date) if e and e.birth_date else None
+    return render_template("emp_verify.html", token=token, locked=locked, locked_until=t.locked_until,
+                           demo_birth6=demo_birth6)
 
 
 @bp.route("/<token>/view")
